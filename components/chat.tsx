@@ -2,8 +2,10 @@
 
 import * as React from "react"
 
+import { ChatButton } from "@/components/chat-button"
 import { ChatCard } from "@/components/chat-card"
 import { ChatInput } from "@/components/chat-input"
+import { OllamaHelp } from "@/components/ollama-help"
 import { moderateInBrowser } from "@/lib/browser-moderator"
 import {
   DEFAULT_PROFILES,
@@ -30,9 +32,6 @@ type Result = {
 // "debate": lo hace todo el servidor. "browser": solo la síntesis, con el
 // Ollama de este equipo.
 type Task = "debate" | "browser"
-
-const buttonClass =
-  "shrink-0 rounded-full px-6 font-medium shadow-neu-sm outline-none focus-visible:ring-2 focus-visible:ring-neu-foreground/60 active:shadow-neu-inset disabled:opacity-60"
 
 function ProfileSelect({
   speaker,
@@ -125,6 +124,20 @@ function Chat() {
     setPending(null)
   }
 
+  // El navegador pide la síntesis directamente al Ollama de este equipo.
+  async function moderateHere(
+    question: string,
+    turns: Turn[],
+    signal: AbortSignal
+  ) {
+    const moderation = await moderateInBrowser(question, turns, signal)
+    if (signal.aborted) return
+
+    setResult({ question, turns, moderation })
+    setCanUseBrowser(false)
+    setInput("")
+  }
+
   function startDebate() {
     const question = input.trim()
     if (!question || pending) return
@@ -151,26 +164,29 @@ function Chat() {
       const { turns, moderation } = data
       setResult({ question, turns, moderation })
 
-      if ("error" in data) {
-        setCanUseBrowser(data.error.stage === "ollama")
-        throw new Error(data.error.message)
+      if (!("error" in data)) {
+        setInput("")
+        return
       }
-      setInput("")
+
+      const { stage, code, message } = data.error
+      setCanUseBrowser(stage === "ollama")
+
+      // En Vercel, la síntesis se pide automáticamente desde el navegador.
+      // Con cualquier otro fallo, se muestra el error del servidor.
+      if (stage !== "ollama" || code !== "not_configured") {
+        throw new Error(message)
+      }
+      setPending("browser")
+      await moderateHere(question, turns, signal)
     })
   }
 
   function startBrowserModeration() {
     if (!result || pending) return
 
-    void run("browser", async (signal) => {
-      const { question, turns } = result
-      const moderation = await moderateInBrowser(question, turns, signal)
-      if (signal.aborted) return
-
-      setResult({ question, turns, moderation })
-      setCanUseBrowser(false)
-      setInput("")
-    })
+    const { question, turns } = result
+    void run("browser", (signal) => moderateHere(question, turns, signal))
   }
 
   return (
@@ -199,8 +215,9 @@ function Chat() {
         {!result && (
           <p className="m-auto max-w-md text-center">
             Elige los perfiles y haz una pregunta. OpenAI y Mistral debatirán{" "}
-            {ROUNDS} rondas y DeepSeek hará la síntesis. Son IA: pueden
-            equivocarse y sus opiniones son parte del debate.
+            {ROUNDS} rondas. DeepSeek hará la síntesis con el Ollama de tu
+            equipo: compruébalo antes de empezar. Son IA: pueden equivocarse y
+            sus opiniones son parte del debate.
           </p>
         )}
 
@@ -257,22 +274,23 @@ function Chat() {
         )}
       </div>
 
-      {error && (
+      {(error || (canUseBrowser && !pending)) && (
         <div className="mb-3 flex flex-wrap items-center gap-3 px-2">
           <p role="alert" className="min-w-60 flex-1 text-sm font-medium">
-            {error}
+            {error ?? "Falta la síntesis de DeepSeek."}
           </p>
           {canUseBrowser && (
-            <button
-              type="button"
+            <ChatButton
               onClick={startBrowserModeration}
-              className={cn(buttonClass, "min-h-11 py-2 text-sm")}
+              className="min-h-11 py-2 text-sm"
             >
               Moderar con el Ollama de este equipo
-            </button>
+            </ChatButton>
           )}
         </div>
       )}
+
+      <OllamaHelp />
 
       <form
         className="flex gap-4"
@@ -291,23 +309,18 @@ function Chat() {
         />
         {/* Las key evitan que un doble clic en "Debatir" pulse "Detener". */}
         {pending ? (
-          <button
-            key="stop"
-            type="button"
-            onClick={stop}
-            className={cn(buttonClass, "h-14")}
-          >
+          <ChatButton key="stop" onClick={stop} className="h-14">
             Detener
-          </button>
+          </ChatButton>
         ) : (
-          <button
+          <ChatButton
             key="start"
             type="submit"
             disabled={!input.trim()}
-            className={cn(buttonClass, "h-14")}
+            className="h-14"
           >
             Debatir
-          </button>
+          </ChatButton>
         )}
       </form>
     </ChatCard>

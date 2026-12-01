@@ -23,7 +23,7 @@ node scripts/probar.mjs perfil-desconocido
 
 El registro aparece en la terminal de la app. Su código entre corchetes coincide con el `requestId` de la respuesta.
 
-Para probar la web desplegada, añade su dirección al final, por ejemplo: `node scripts/probar.mjs debate https://tu-app.vercel.app`. En ese caso, el registro está en la sección **Logs** del proyecto en Vercel. Para que el servidor complete la síntesis, hay que configurar antes el túnel (opción A del [README](../README.md)).
+Para probar la web desplegada, añade su dirección al final, por ejemplo: `node scripts/probar.mjs debate https://tu-app.vercel.app`. En ese caso, el registro está en la sección **Logs** del proyecto en Vercel. En Vercel, `debate` y `perfil` devuelven un 503 de Ollama con los 4 turnos, porque la síntesis la pide el navegador. Para ver la respuesta completa del servidor, hay que hacer la prueba en local.
 
 ## 1. Debate completo
 
@@ -160,12 +160,13 @@ También se comprobó lo siguiente:
 
 - **Tiempo máximo de DeepSeek:** en dos debates reales, una versión anterior superó los 150 s y el servicio devolvió un 504 con `stage: "ollama"`.
 - **Claves:** tras compilar, se buscaron las claves de OpenAI y Mistral en los archivos que recibe el navegador y no aparecieron. Git ignora `.env.local`.
-- **Configuración de Vercel, simulada en local (`VERCEL=1`):** sin `OLLAMA_URL`, el servicio devuelve un 503 y conserva los 4 turnos. Con el proxy, completa la síntesis.
-- **Proxy:** rechaza las peticiones sin el token correcto (401) y otras rutas, como listar o borrar modelos (403).
+- **Configuración de Vercel, simulada en local (`VERCEL=1`):** el servicio devuelve un 503 y conserva los 4 turnos. Después, la página pide la síntesis automáticamente a Ollama y la muestra.
 - **CORS:** Ollama acepta la web indicada en `OLLAMA_ORIGINS` (204) y rechaza otra distinta (403).
 - **Síntesis desde el navegador:** en Edge, con la app en local, la página llamó directamente a Ollama y mostró la síntesis de DeepSeek.
 
-No se ha probado la app desplegada en Vercel ni un túnel real. Tampoco el permiso del navegador para usar Ollama desde una web HTTPS.
+- **App desplegada en Vercel, con la síntesis desde el navegador:** se abrió en Edge la primera versión publicada, que pedía la síntesis con un botón. Con el permiso de red local concedido, la web llamó a Ollama (200) y mostró la síntesis de DeepSeek. Sin el permiso, Edge bloqueó la llamada y la página mostró qué revisar. Para no gastar saldo, la respuesta de `/api/debate` se sustituyó por un debate real guardado; la llamada a DeepSeek fue real. En este caso, la síntesis no la pide el servidor.
+
+En Vercel, el servidor no puede completar la síntesis porque no tiene acceso a Ollama. La llamada del servidor a DeepSeek se demuestra en local, en las pruebas 1, 2 y 4.
 
 ## Problema resuelto: DeepSeek no terminaba la síntesis
 

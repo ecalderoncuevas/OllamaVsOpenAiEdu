@@ -2,7 +2,66 @@
 
 OpenAI y Mistral debaten sobre una pregunta política, cada una con el perfil que se elija. Al terminar, DeepSeek modera con Ollama y resume los acuerdos, los desacuerdos y una cuestión abierta.
 
-Los resultados de las pruebas están en [docs/0613-pruebas.md](docs/0613-pruebas.md).
+- **Web:** <https://ollama-vs-open-ai-edu.vercel.app>
+- **Pruebas de la actividad:** [docs/0613-pruebas.md](docs/0613-pruebas.md)
+
+## Usar la web con tu Ollama
+
+La web usa el Ollama **del equipo desde el que se abre**. Cualquier persona puede usar el suyo, sin claves y sin descargar este proyecto. Estos pasos también están en la web, en **Cómo usar tu Ollama**.
+
+1. Instala [Ollama](https://ollama.com/download) y descarga el modelo (unos 5,2 GB):
+
+   ```text
+   ollama pull deepseek-r1:8b
+   ```
+
+2. Da permiso a la web. Ollama bloquea por defecto las webs externas, y este permiso solo se puede dar desde cada equipo.
+
+   **Windows (PowerShell).** Cierra Ollama por completo, también desde su icono. Después, ejecuta esto y deja la terminal abierta:
+
+   ```powershell
+   $env:OLLAMA_ORIGINS="https://ollama-vs-open-ai-edu.vercel.app"
+   ollama serve
+   ```
+
+   **macOS (Terminal).** Cierra Ollama por completo, también desde su icono. Después, ejecuta esto y deja la terminal abierta:
+
+   ```bash
+   OLLAMA_ORIGINS="https://ollama-vs-open-ai-edu.vercel.app" ollama serve
+   ```
+
+   **Linux (Ollama como servicio).** Abre la configuración con `sudo systemctl edit ollama.service`, añade estas líneas y guarda los cambios:
+
+   ```ini
+   [Service]
+   Environment="OLLAMA_ORIGINS=https://ollama-vs-open-ai-edu.vercel.app"
+   ```
+
+   Después, reinicia Ollama:
+
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl restart ollama
+   ```
+
+3. Abre la web con Chrome o Edge **en ese mismo equipo** y pulsa **Comprobar mi Ollama**. Si el navegador pide acceso a la red local o a este dispositivo, acéptalo. Esta comprobación no llama a OpenAI ni a Mistral.
+4. Cuando salga **Todo listo**, haz un debate. La síntesis aparecerá al terminar.
+
+Si ya permites otras webs en `OLLAMA_ORIGINS`, añade esta separada por una coma. No uses `*`: cualquier web podría usar tu Ollama.
+
+Si has descargado este proyecto y tienes Node.js, puedes sustituir el paso 2 por `npm run ollama`, que ya incluye el permiso. En Linux, para antes el servicio con `sudo systemctl stop ollama`. Puede que tengas que volver a descargar el modelo, porque el servicio guarda los suyos en otra carpeta.
+
+### Si algo falla
+
+| Problema | Qué hacer |
+|---|---|
+| El puerto 11434 está ocupado | Ollama sigue abierto. Ciérralo por completo y repite el paso 2 |
+| La web no puede conectar con Ollama | Comprueba que Ollama está abierto, repite el paso 2 y revisa el permiso de red local del sitio en el navegador |
+| Falta el modelo | Ejecuta `ollama pull deepseek-r1:8b` |
+
+### Sin Ollama
+
+OpenAI y Mistral debaten con normalidad. Después, la web conserva sus turnos, avisa de que no puede conectar con Ollama y permite reintentar la síntesis.
 
 ## Cómo funciona
 
@@ -10,9 +69,16 @@ Los resultados de las pruebas están en [docs/0613-pruebas.md](docs/0613-pruebas
 Navegador -> POST /api/debate (servidor)
                1. Valida la pregunta y los perfiles
                2. OpenAI -> Mistral -> OpenAI -> Mistral
-               3. DeepSeek (Ollama) hace la síntesis
+               3. Pide la síntesis a DeepSeek (Ollama)
                4. Devuelve un JSON
 ```
+
+| | ¿Quién pide la síntesis a DeepSeek? | Respuesta de `/api/debate` |
+|---|---|---|
+| **En local** | El servidor | 200, con los turnos y la síntesis |
+| **En Vercel** | El navegador, al Ollama de quien abre la web | 503 (`stage: "ollama"`, `code: "not_configured"`), con los 4 turnos |
+
+En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la síntesis automáticamente desde el navegador.
 
 | Archivo | Para qué sirve |
 |---|---|
@@ -21,8 +87,11 @@ Navegador -> POST /api/debate (servidor)
 | `lib/server/openai.ts`, `mistral.ts` y `ollama.ts` | Llamada a cada servicio y sus errores |
 | `lib/server/personalities.ts` | Instrucciones de cada perfil |
 | `lib/moderator.ts` y `lib/ollama.ts` | Síntesis y conexión con Ollama; las usan el servidor y el navegador |
-| `lib/browser-moderator.ts` | Síntesis desde el navegador, sin pasar por el servidor |
-| `components/chat.tsx` | Página |
+| `lib/browser-moderator.ts` | Comprobación de Ollama y síntesis desde el navegador |
+| `components/chat.tsx` | Debate |
+| `components/ollama-help.tsx` | Pasos y botón para comprobar Ollama |
+| `scripts/ollama.mjs` | Arranca Ollama con permiso para la web |
+| `scripts/probar.mjs` | Pruebas de la API |
 
 ## La API
 
@@ -85,96 +154,56 @@ Navegador -> POST /api/debate (servidor)
 | 400 | La petición no es válida; no se llama a ningún modelo |
 | 500 | Error inesperado del servidor |
 | 502 | Un servicio rechaza la clave o el modelo, o devuelve un error o una respuesta no válida |
-| 503 | Falta configuración, no se puede conectar con un servicio o se ha alcanzado su límite de uso |
+| 503 | Falta una clave, no se puede conectar con un servicio, se ha alcanzado su límite de uso o la app está en Vercel y el servidor no puede usar Ollama |
 | 504 | Se supera el tiempo máximo: 30 s por turno y 150 s para DeepSeek |
 
-## Usarla en tu ordenador
+## Ejecutar el proyecto en local
 
-Necesitas Node.js 22 o posterior y Ollama con el modelo `deepseek-r1:8b`.
+Aquí el servidor hace todo el proceso, incluida la llamada a DeepSeek. Necesitas Node.js 22 o posterior, Ollama con `deepseek-r1:8b` y tus propias claves de OpenAI y Mistral.
 
 1. Ejecuta `npm install`.
-2. Copia `.env.example` como `.env.local` y añade las claves de OpenAI y Mistral.
-3. Arranca Ollama con `npm run ollama`. El comando usa `D:\Ollama` si existe; si no, usa la instalación y la carpeta de modelos por defecto. Si el puerto 11434 está ocupado, cierra antes la aplicación de Ollama.
+2. Copia `.env.example` como `.env.local` y añade las dos claves.
+3. Abre Ollama. Si también quieres usar la web publicada, ciérralo y ejecuta `npm run ollama` en una terminal que debes dejar abierta. Ese comando usa `D:\Ollama` si existe; si no, usa la instalación normal. En el ordenador de clase, usa siempre `npm run ollama`, porque sus modelos están en `D:\Ollama\Models`.
 4. En otra terminal, ejecuta `npm run dev` y abre <http://localhost:3000>.
 
-## Subirla a Vercel
+## Publicar en Vercel
 
-### Por qué Ollama no funciona sin más
-
-`/api/debate` se ejecuta en los servidores de Vercel. Para ese código, `localhost` es el propio servidor de Vercel, no tu ordenador. Por eso no puede usar tu Ollama, aunque lo tengas abierto.
-
-### Configuración básica
+**Por qué el servidor no puede usar Ollama:** `/api/debate` se ejecuta en los servidores de Vercel. Para ese código, `localhost` es el propio servidor de Vercel, no el equipo de quien abre la web. El navegador sí se ejecuta en ese equipo, así que puede llamar a su Ollama.
 
 1. Importa el repositorio de GitHub en Vercel.
-2. En **Settings > Environment Variables**, añade `OPENAI_API_KEY` y `MISTRAL_API_KEY`. No uses el prefijo `NEXT_PUBLIC_`: las claves quedarían visibles en el navegador.
+2. En **Settings > Environment Variables**, añade:
+
+   | Variable | Valor | ¿Es obligatoria? |
+   |---|---|---|
+   | `OPENAI_API_KEY` | Tu clave de OpenAI | Sí |
+   | `MISTRAL_API_KEY` | Tu clave de Mistral | Sí |
+   | `NEXT_PUBLIC_OLLAMA_URL` | `http://localhost:11434` | No, es el valor por defecto |
+   | `NEXT_PUBLIC_OLLAMA_MODEL` | `deepseek-r1:8b` | No, es el valor por defecto. Debe ser de la familia `deepseek-r1` |
+
+   No pongas `NEXT_PUBLIC_` en los nombres de las claves: quedarían visibles en el navegador.
+
 3. Despliega la app. Si cambias alguna variable, vuelve a desplegarla.
 
-Con esto funciona el debate entre OpenAI y Mistral. Para la síntesis de DeepSeek hay dos opciones.
+Si cambia el dominio, actualiza `WEB_URL` en `scripts/ollama.mjs` y las direcciones de este README. Los pasos de la web se actualizan solos. Cada persona tendrá que dar permiso al dominio nuevo en su Ollama.
 
-### Opción A: el servidor usa Ollama mediante un túnel
+### Comprobar el CORS con curl
 
-**Es la opción para que la API desplegada haga todo el proceso**, como pide la actividad. Tu ordenador debe estar encendido.
+En PowerShell:
 
-```text
-Vercel -> túnel (HTTPS) -> proxy con token (puerto 11435) -> Ollama (puerto 11434)
+```powershell
+curl.exe -i -X OPTIONS http://localhost:11434/api/generate -H "Origin: https://ollama-vs-open-ai-edu.vercel.app" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"
 ```
 
-El túnel debe llevar al **proxy (11435)**, no a Ollama. Ollama no pide contraseña: si lo publicas directamente, cualquiera con la dirección podría usarlo o borrar tus modelos. El proxy exige un token y solo permite `POST /api/generate`. Si usas la red del centro, pregunta antes si puedes abrir un túnel.
+En macOS o Linux, usa `curl` en lugar de `curl.exe`. Debe responder `204` e incluir `Access-Control-Allow-Origin` con la dirección de la web. Si responde `403`, Ollama no permite esa web.
 
-1. Crea un token:
+## Limitaciones
 
-   ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
-
-2. Guárdalo en `.env.local` como `OLLAMA_TOKEN=...`.
-3. Instala [ngrok](https://ngrok.com/download), conecta tu cuenta y ejecuta cada comando en una terminal distinta:
-
-   ```powershell
-   npm run ollama
-   npm run ollama:proxy
-   ngrok http 11435
-   ```
-
-4. En Vercel, añade `OLLAMA_URL` (la dirección `https://...` de ngrok) y `OLLAMA_TOKEN` (el mismo token). Vuelve a desplegar la app.
-
-El plan gratuito de ngrok incluye un [dominio fijo](https://ngrok.com/docs/gateway/http), así que no tendrás que cambiar `OLLAMA_URL` cada vez.
-
-### Opción B: el navegador usa Ollama directamente
-
-No necesita túnel. Si el servidor no puede usar Ollama, la página conserva el debate y muestra el botón **Moderar con el Ollama de este equipo**. Al pulsarlo, el navegador llama a `http://localhost:11434/api/generate`. El servidor sigue devolviendo un 503, porque no hace la síntesis.
-
-1. En el `.env.local` de tu ordenador, añade la dirección exacta de tu web, sin `/` al final:
-
-   ```text
-   OLLAMA_ORIGINS=https://tu-app.vercel.app
-   ```
-
-2. Cierra Ollama por completo, también desde el icono junto al reloj, y ejecuta `npm run ollama`.
-3. Comprueba el CORS:
-
-   ```powershell
-   curl.exe -i -X OPTIONS http://localhost:11434/api/generate -H "Origin: https://tu-app.vercel.app" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type"
-   ```
-
-   Debe responder `204` e incluir `Access-Control-Allow-Origin: https://tu-app.vercel.app`. Si responde `403`, la dirección no está permitida.
-
-4. Pulsa el botón en la web. Si el navegador pide acceso a la red local o a este dispositivo, acéptalo.
-
-Opcionalmente, puedes cambiar la dirección y el modelo con `NEXT_PUBLIC_OLLAMA_URL` y `NEXT_PUBLIC_OLLAMA_MODEL`. El modelo debe ser de la familia `deepseek-r1`. Los valores se fijan al compilar, así que después hay que volver a desplegar la app.
-
-### Limitaciones
-
-| | Opción A: túnel | Opción B: navegador |
-|---|---|---|
-| ¿Quién obtiene la síntesis? | Cualquiera que use la web, con **tu** Ollama | Quien tenga Ollama, el modelo y el CORS configurados en **su** equipo |
-| ¿Qué tiene que estar encendido? | Tu ordenador, Ollama, el proxy y el túnel | El ordenador de quien usa la web y su Ollama |
-| ¿Qué se ve en el navegador? | El debate y la síntesis | También la dirección de Ollama, el modelo y las instrucciones de la moderadora |
-
-- **Claves:** las de OpenAI y Mistral, el token y las instrucciones de los perfiles no se envían al navegador. Las instrucciones de la moderadora están en el código de la página, aunque se use el túnel.
-- **Navegadores en la opción B:** Chrome y Edge son la opción recomendada. Chrome puede [pedir permiso](https://developer.chrome.com/blog/local-network-access) para acceder a este equipo. Firefox no se ha probado, y Safari suele bloquear las llamadas desde una web HTTPS a `http://localhost`. En un móvil, `localhost` es el propio móvil, no tu ordenador.
-- **Tiempo:** el plan gratuito de Vercel permite hasta [300 s por petición](https://vercel.com/docs/functions/limitations). La app puede tardar unos 270 s como máximo.
-- **Coste:** la API no tiene inicio de sesión ni límite de peticiones. Cada debate válido completo hace 2 llamadas a OpenAI y 2 a Mistral, así que cualquiera que conozca la web puede gastar tu saldo. Pon límites de gasto en ambas cuentas y protege la web si no tiene que ser pública.
+- **Quién puede usarla:** cualquiera puede ver el debate. Para obtener la síntesis, cada persona necesita Ollama, el modelo y el permiso para la web en su equipo. En un móvil, `localhost` es el propio móvil, no el ordenador.
+- **Navegadores:** se recomienda Chrome o Edge. Chrome puede [pedir permiso](https://developer.chrome.com/blog/local-network-access) para acceder al equipo. Firefox no se ha probado, y Safari suele bloquear las llamadas desde una web HTTPS a `http://localhost`.
+- **Qué se ve en el navegador:** el debate, la dirección de Ollama, el modelo y las instrucciones de la moderadora. Las claves de OpenAI y Mistral y las instrucciones de los perfiles se quedan en el servidor.
+- **Si todo el mundo tuviera que usar el mismo Ollama:** habría que alojarlo en un servidor siempre encendido o abrir un túnel protegido a un ordenador. Este proyecto no incluye ninguna de las dos opciones.
+- **Tiempo:** el plan gratuito de Vercel permite hasta [300 s por petición](https://vercel.com/docs/functions/limitations). Los cuatro turnos pueden tardar 120 s como máximo. Después, el navegador espera la síntesis hasta 150 s.
+- **Coste:** la API no tiene inicio de sesión ni límite de peticiones. Cada debate completo hace 2 llamadas a OpenAI y 2 a Mistral, y las paga el dueño de las claves. Conviene poner límites de gasto en ambas cuentas.
 
 ## Comprobar el código
 

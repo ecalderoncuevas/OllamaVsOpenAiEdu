@@ -6,7 +6,6 @@ export type OllamaConnection = {
   url: string
   model: string
   signal: AbortSignal
-  headers?: Record<string, string>
   fetchOptions?: RequestInit
 }
 
@@ -27,29 +26,20 @@ export class OllamaError extends Error {
   }
 }
 
-async function getResponseError(response: Response, model: string) {
-  const data = await response.json().catch(() => null)
-  const detail = typeof data?.error === "string" ? data.error : ""
+export function getMissingModelMessage(model: string) {
+  return `Falta el modelo ${model} en Ollama. Descárgalo con: ollama pull ${model}`
+}
 
-  if (response.status === 401) {
-    return new OllamaError(
-      "unauthorized",
-      "El proxy de Ollama ha rechazado el token."
-    )
+function getStatusError(status: number, model: string) {
+  if (status === 404) {
+    return new OllamaError("model_unavailable", getMissingModelMessage(model))
   }
-  // Un túnel apagado también puede devolver 404, pero no el error de Ollama.
-  if (response.status === 404 && detail.includes("not found")) {
-    return new OllamaError(
-      "model_unavailable",
-      `El modelo "${model}" no está instalado en Ollama.`
-    )
-  }
-  if (response.status === 404 || response.status >= 502) {
+  if (status >= 502) {
     return new OllamaError("unavailable", "Ollama no está disponible.")
   }
   return new OllamaError(
     "provider_error",
-    `Ollama ha devuelto un error ${response.status}.`
+    `Ollama ha devuelto un error ${status}.`
   )
 }
 
@@ -71,14 +61,14 @@ export async function* streamOllama(
   user: string,
   format: object
 ): AsyncGenerator<string> {
-  const { url, model, signal, headers, fetchOptions } = connection
+  const { url, model, signal, fetchOptions } = connection
 
   let response: Response
   try {
     response = await fetch(`${url.replace(/\/+$/, "")}/api/generate`, {
       ...fetchOptions,
       method: "POST",
-      headers: { "Content-Type": "application/json", ...headers },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
         prompt: toDeepSeekPrompt(system, user),
@@ -94,7 +84,7 @@ export async function* streamOllama(
     throw new OllamaError("unavailable", "No se pudo conectar con Ollama.")
   }
 
-  if (!response.ok) throw await getResponseError(response, model)
+  if (!response.ok) throw getStatusError(response.status, model)
   if (!response.body) {
     throw new OllamaError("invalid_response", "Ollama no devolvió contenido.")
   }

@@ -1,23 +1,27 @@
-// Arranca Ollama con la carpeta de modelos correcta: npm run ollama
+// Arranca Ollama con permiso para la web publicada: npm run ollama
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
 
-const DEFAULT_EXE = "D:\\Ollama\\ollama.exe"
-const DEFAULT_MODELS = "D:\\Ollama\\Models"
+// Si cambia el dominio de la web, hay que cambiarlo también aquí.
+const WEB_URL = "https://ollama-vs-open-ai-edu.vercel.app"
+
+// Instalación del ordenador de clase. En los demás se usa la normal.
+const CLASS_EXE = "D:\\Ollama\\ollama.exe"
+const CLASS_MODELS = "D:\\Ollama\\Models"
 
 const env = { ...process.env }
-// Ollama no necesita las claves de la app.
-for (const key of ["OPENAI_API_KEY", "MISTRAL_API_KEY", "OLLAMA_TOKEN"]) {
-  delete env[key]
-}
-if (!env.OLLAMA_MODELS && existsSync(DEFAULT_MODELS)) {
-  env.OLLAMA_MODELS = DEFAULT_MODELS
+
+// Se conservan las webs que ya estuvieran permitidas en este equipo.
+env.OLLAMA_ORIGINS = [env.OLLAMA_ORIGINS, WEB_URL].filter(Boolean).join(",")
+
+if (!env.OLLAMA_MODELS && existsSync(CLASS_MODELS)) {
+  env.OLLAMA_MODELS = CLASS_MODELS
 }
 
 console.log(`Modelos: ${env.OLLAMA_MODELS ?? "carpeta por defecto"}`)
-console.log(`Webs permitidas: ${env.OLLAMA_ORIGINS || "solo las locales"}`)
+console.log(`Webs permitidas: ${env.OLLAMA_ORIGINS}`)
 
-const exe = existsSync(DEFAULT_EXE) ? DEFAULT_EXE : "ollama"
+const exe = existsSync(CLASS_EXE) ? CLASS_EXE : "ollama"
 const child = spawn(exe, ["serve"], { env, stdio: "inherit" })
 
 child.on("error", () => {

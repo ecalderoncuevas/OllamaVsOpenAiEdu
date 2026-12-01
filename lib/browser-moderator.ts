@@ -1,13 +1,21 @@
 import type { Turn } from "@/lib/debate"
 import { MODERATOR_TIMEOUT_MS, moderate } from "@/lib/moderator"
-import { DEFAULT_OLLAMA_MODEL, OllamaError } from "@/lib/ollama"
+import {
+  DEFAULT_OLLAMA_MODEL,
+  getMissingModelMessage,
+  OllamaError,
+} from "@/lib/ollama"
 
+// "localhost" es el equipo de quien abre la web: cada persona usa su Ollama.
 // Next sustituye estas variables al compilar, así que hay que escribirlas
 // enteras. Son públicas: no pueden contener claves.
 const OLLAMA_URL =
   process.env.NEXT_PUBLIC_OLLAMA_URL || "http://localhost:11434"
-const OLLAMA_MODEL =
+export const OLLAMA_MODEL =
   process.env.NEXT_PUBLIC_OLLAMA_MODEL || DEFAULT_OLLAMA_MODEL
+
+// Incluye el tiempo para aceptar el permiso del navegador.
+const CHECK_TIMEOUT_MS = 60_000
 
 function isLoopback(hostname: string) {
   return ["localhost", "127.0.0.1", "[::1]"].includes(hostname)
@@ -26,6 +34,38 @@ function getFetchOptions(): RequestInit {
     return options
   } catch {
     return {}
+  }
+}
+
+// El navegador no dice cuál de estas causas es.
+function getConnectionError() {
+  return new Error(
+    `No se pudo conectar con Ollama en ${OLLAMA_URL}. Comprueba que está abierto, que permite esta web y que has aceptado el permiso del navegador. Tienes los pasos en «Cómo usar tu Ollama».`
+  )
+}
+
+// Comprueba la conexión, el permiso y el modelo sin generar ningún texto.
+export async function checkOllama() {
+  let response: Response
+  try {
+    response = await fetch(new URL("/api/tags", OLLAMA_URL), {
+      ...getFetchOptions(),
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    })
+  } catch {
+    throw getConnectionError()
+  }
+  if (!response.ok) throw getConnectionError()
+
+  const data = (await response.json().catch(() => null)) as {
+    models?: { name?: string }[]
+  } | null
+  const model = OLLAMA_MODEL.includes(":")
+    ? OLLAMA_MODEL
+    : `${OLLAMA_MODEL}:latest`
+
+  if (!data?.models?.some(({ name }) => name === model)) {
+    throw new Error(getMissingModelMessage(OLLAMA_MODEL))
   }
 }
 
@@ -53,10 +93,7 @@ export async function moderateInBrowser(
       throw new Error("Ollama ha tardado demasiado en responder.")
     }
     if (error instanceof OllamaError && error.code === "unavailable") {
-      // El navegador no dice cuál de estas causas es.
-      throw new Error(
-        `No se pudo conectar con Ollama en ${OLLAMA_URL}. Comprueba que está abierto, que OLLAMA_ORIGINS incluye ${window.location.origin} y que has permitido el acceso a la red local en el navegador.`
-      )
+      throw getConnectionError()
     }
     throw error
   }

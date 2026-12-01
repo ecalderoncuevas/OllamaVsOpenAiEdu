@@ -12,26 +12,19 @@ export async function askModerator(
   turns: Turn[],
   signal: AbortSignal
 ) {
-  const url = process.env.OLLAMA_URL
-  const token = process.env.OLLAMA_TOKEN
-
   // En Vercel, "localhost" es el servidor de Vercel, no el equipo con Ollama.
-  if (!url && process.env.VERCEL) {
+  // Con este error, la página pide la síntesis desde el navegador.
+  if (process.env.VERCEL) {
     throw new DebateError(
       "ollama",
       "not_configured",
-      "El servidor de Vercel no puede acceder a Ollama: falta configurar OLLAMA_URL."
+      "El servidor de Vercel no tiene acceso a Ollama. La síntesis se pide desde el navegador, al Ollama de quien abre la web."
     )
   }
 
   try {
     return await moderate(
-      {
-        url: url || "http://127.0.0.1:11434",
-        model: OLLAMA_MODEL,
-        signal,
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      },
+      { url: "http://127.0.0.1:11434", model: OLLAMA_MODEL, signal },
       question,
       turns
     )
