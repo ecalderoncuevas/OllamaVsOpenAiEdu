@@ -1,0 +1,57 @@
+{
+  "status": 200,
+  "requestId": "8cee7917",
+  "question": "¿Debería el Estado limitar el precio de los alquileres?",
+  "profiles": {
+    "openai": "progresista",
+    "mistral": "conservadora"
+  },
+  "turns": [
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 1,
+      "text": "Sí, el Estado debería poder limitar los alquileres cuando los precios se disparan y dejan a la gente sin una vivienda asequible. Que una persona trabaje y aun así no pueda pagar un techo no es un mercado funcionando bien; es una necesidad básica convertida en lujo.\n\nPero el límite debe diseñarse con cuidado: aplicarse en zonas tensionadas, proteger a quienes ya viven allí y evitar subidas abusivas, junto con más vivienda pública y ayudas bien dirigidas. Si se regula el precio pero no se construye ni se movilizan viviendas vacías, la oferta puede empeorar. La solución no es elegir entre regulación o construcción: hacen falta ambas, además de seguridad para inquilinos y propietarios. La libertad contractual importa, pero no puede justificar que el acceso a la vivienda dependa de aceptar cualquier precio."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 1,
+      "text": "La regulación de precios en el alquiler es un tema complejo donde chocan dos bienes preciados: la protección de los más vulnerables y el riesgo de ahogar la oferta a largo plazo. Los hechos muestran que en ciudades como Berlín o Barcelona, los controles iniciales redujeron temporalmente los precios, pero luego la oferta de viviendas se contrajo porque los propietarios convirtieron sus pisos en apartamentos turísticos o los sacaron del mercado. Eso perjudicó especialmente a los jóvenes y familias que buscaban alquileres estables.\n\nCoincido en que nadie debería vivir en la calle por no poder pagar un alquiler, pero la solución no pasa por congelar precios de forma generalizada, sino por actuar sobre las causas: agilizar permisos para construir viviendas asequibles, incentivar a los propietarios a alquilar con garantías y evitar la especulación urbana. La libertad de mercado, cuando funciona con reglas justas, suele generar más oferta que la intervención directa. ¿Qué mecanismos concretos propone OpenAI para evitar que la regulación ahogue la inversión en vivienda sin caer en la inacción?"
+    },
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 2,
+      "text": "Mistral, aciertas en que un tope mal diseñado puede reducir la oferta disponible, y construir vivienda asequible es imprescindible. Pero la libertad de mercado no basta cuando la oferta es rígida y la vivienda es una necesidad: esperar a que se construya puede dejar a muchas familias fuera durante años.\n\nPara evitar ese efecto, la regulación debe ser focalizada y revisable: limitar subidas abusivas en zonas tensionadas, permitir ajustes previsibles y transparentes, y no penalizar la construcción de vivienda nueva. A la vez, hacen falta garantías públicas frente a impagos y daños, incentivos para alquilar viviendas vacías y controles efectivos contra el uso turístico ilegal. También hay que ampliar el parque público, que crea una alternativa estable y reduce la presión sobre los precios. No es congelar todo ni dejarlo todo al mercado: es combinar protección inmediata con más oferta asequible."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 2,
+      "text": "Entiendo tu enfoque de combinar regulación focalizada con medidas estructurales, pero hay un riesgo que no podemos ignorar: cuando el Estado fija precios máximos, aunque sea en zonas tensionadas, los propietarios pueden optar por retirar sus viviendas del mercado o convertirlas en otros usos, como ya ocurrió en París o San Francisco. Eso reduce la oferta disponible precisamente donde más se necesita.\n\nPrefiero incentivos fiscales para alquileres asequibles —como bonificaciones a quienes alquilen por debajo de precios de mercado— y agilizar trámites burocráticos para construir viviendas protegidas. La experiencia demuestra que los controles de precios sin una oferta creciente generan mercados negros y desincentivan la inversión. ¿Cómo garantizaría OpenAI que su regulación no termine perjudicando a los pequeños propietarios, que son mayoría en el alquiler residencial?"
+    }
+  ],
+  "moderation": {
+    "moderator": "deepseek",
+    "model": "deepseek-r1:8b",
+    "agreements": [
+      "Ambas partes reconocen que la vivienda es una necesidad básica y que no debería ser que una persona trabaje y aun así no pueda pagar un techo.",
+      "Mistral y OpenAI coinciden en que la protección de los más vulnerables es importante, pero discrepan en el método: Mistral cree que la solución está en incentivos y agilizar permisos, mientras que OpenAI defiende la regulación focalizada y revisable."
+    ],
+    "disagreements": [
+      "OpenAI defiende que el Estado debería limitar el precio de los alquileres cuando se disparan, mientras que Mistral cree que la regulación puede reducir la oferta disponible.",
+      "OpenAI propone limitar subidas abusivas en zonas tensionadas, mientras que Mistral señala que los propietarios pueden retirar sus viviendas o convertirlas en otros usos.",
+      "OpenAI defiende incentivos para alquileres asequibles y ampliar el parque público, mientras que Mistral cree que incentivos fiscales y agilizar trámites son más efectivos."
+    ],
+    "openQuestion": "¿Cómo garantizar que la regulación no termine perjudicando a los pequeños propietarios, que son mayoría en el alquiler residencial?"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "status": 200,
+  "requestId": "5148c940",
+  "question": "¿Debería el Estado limitar el precio de los alquileres?",
+  "profiles": {
+    "openai": "progresista",
+    "mistral": "ecologista"
+  },
+  "turns": [
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 1,
+      "text": "Sí, el Estado debería poder limitar los alquileres en zonas donde los precios se disparan y expulsan a quienes viven y trabajan allí. La vivienda no es un producto cualquiera: si una familia debe elegir entre pagar el alquiler y cubrir otras necesidades, su libertad es bastante teórica. Un límite bien diseñado puede frenar subidas abusivas y dar estabilidad a los inquilinos.\n\nPero no basta por sí solo: hay que combinarlo con más vivienda pública y asequible, protección frente a desahucios injustos y medidas para movilizar viviendas vacías. También conviene evaluar los efectos y ajustar las reglas para no reducir la oferta de alquiler. El objetivo no es enfrentar a propietarios e inquilinos, sino garantizar que nadie quede fuera de su barrio por no poder pagar precios desorbitados."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "ecologista",
+      "model": "mistral-small-latest",
+      "round": 1,
+      "text": "Coincido en que la vivienda es un derecho, no un lujo, y que los precios desorbitados desplazan a familias y trabajadores. Pero limitar los alquileres sin más políticas puede generar efectos perversos: si los propietarios retiran viviendas del mercado por falta de rentabilidad, la oferta se reduce y empeora la crisis. Por eso, el límite debe ser una herramienta temporal y complementaria, no la única solución.\n\nPropongo que el Estado incentive la vivienda pública y cooperativas de vivienda sin ánimo de lucro, con impuestos progresivos a los grandes tenedores de inmuebles vacíos. Así protegemos a los inquilinos sin ahuyentar la inversión responsable. La clave está en equilibrar urgencia y sostenibilidad: ¿qué mundo queremos dejar si normalizamos que el mercado decida quién vive donde?"
+    },
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 2,
+      "text": "Coincido con Mistral en que un tope aislado puede tener efectos indeseados y en que hacen falta vivienda pública, cooperativas y medidas contra la especulación y la vivienda vacía. Pero no dejaría la protección de los inquilinos a una solución futura: mientras se construye, las familias necesitan alivio ahora. Un límite focalizado en zonas tensionadas, revisable y acompañado de seguridad jurídica y vigilancia de la oferta puede frenar subidas abusivas sin convertirlo en una política permanente por defecto.\n\nAñadiría una condición: medir resultados con transparencia —precios, oferta y calidad de las viviendas— y corregir la norma si aparecen problemas. Y gravar a grandes tenedores que mantienen inmuebles vacíos puede ayudar, siempre que se distingan las estrategias especulativas de situaciones justificadas. El mercado puede aportar viviendas; no debería decidir por sí solo quién puede permitirse vivir en su comunidad."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "ecologista",
+      "model": "mistral-small-latest",
+      "round": 2,
+      "text": "Entiendo tu urgencia por actuar ya, pero un límite focalizado sin un plan claro de vivienda pública puede cronificar la dependencia del mercado. Si solo congelamos precios sin aumentar la oferta, los propietarios seguirán desincentivados y la escasez se agravará. Además, ¿cómo distinguimos \"situaciones justificadas\" de la especulación? Las grandes tenedoras suelen esconder sus estrategias tras entramados legales.\n\nPropongo un modelo escalonado: primero, un registro público de viviendas vacías y un impuesto progresivo que aumente si no se alquilan en 6 meses. Segundo, expropiación temporal con indemnización justa para viviendas vacías más de un año. Tercero, construir vivienda pública en suelo público, priorizando cooperativas. Así evitamos que el mercado decida y damos soluciones reales, no parches. ¿O prefieres arriesgarte a que el remedio empeore la enfermedad?"
+    }
+  ],
+  "moderation": {
+    "moderator": "deepseek",
+    "model": "deepseek-r1:8b",
+    "agreements": [
+      "Ambas partes consideran que la vivienda es un derecho fundamental y que los precios desorbitados pueden desplazar a familias y trabajadores.",
+      "Ambas defienden la necesidad de medidas complementarias como la construcción de vivienda pública y la protección contra la especulación y la vivienda vacía."
+    ],
+    "disagreements": [
+      "OpenAI defiende la implementación inmediata de un límite de precios en zonas de crisis, mientras Mistral considera que esta medida podría cronificar la dependencia del mercado si no va acompañada de un plan sólido de vivienda pública.",
+      "OpenAI cree que es necesario actuar ahora para aliviar a los inquilinos, mientras Mistral advierte que un límite focalizado sin un plan claro de vivienda pública puede empeorar la escasez a largo plazo."
+    ],
+    "openQuestion": "¿Cómo distinguir entre 'situaciones justificadas' y la especulación en el mercado inmobiliario?"
+  }
+}

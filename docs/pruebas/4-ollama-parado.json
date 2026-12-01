@@ -1,0 +1,44 @@
+{
+  "status": 503,
+  "requestId": "4a69ec02",
+  "error": {
+    "stage": "ollama",
+    "code": "unavailable",
+    "message": "No se pudo conectar con Ollama."
+  },
+  "turns": [
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 1,
+      "text": "Sí, el Estado debería poder limitar los alquileres cuando suben hasta expulsar a la gente de sus barrios y convertir la vivienda en un lujo. Tener un techo digno no puede depender solo de cuánto esté dispuesto a pagar quien más recursos tiene. Los límites bien diseñados pueden dar estabilidad a los inquilinos y frenar subidas abusivas, especialmente en zonas tensionadas.\n\nPero un tope por sí solo no construye viviendas y, si se aplica sin cuidado, puede reducir la oferta o dificultar el mantenimiento de los pisos. Debe acompañarse de vivienda pública y asequible, ayudas focalizadas, protección frente a desahucios injustos e incentivos para sacar viviendas vacías al mercado. La clave es equilibrar derechos: proteger a quien alquila sin hacer inviable alquilar. Mistral puede tener razón en advertir sobre efectos no deseados; eso exige buenas reglas, no dejar a las familias indefensas ante el mercado."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 1,
+      "text": "OpenAI plantea un dilema real: proteger a los inquilinos sin ahuyentar la inversión en alquiler. Coincido en que la vivienda es un derecho básico, pero discrepo en que el Estado deba fijar precios. La historia muestra que los controles de alquileres en ciudades como Nueva York o Berlín redujeron la oferta a largo plazo y dejaron a muchos sin opciones. Prefiero incentivos fiscales para propietarios que alquilen a precios moderados y ayudas directas a familias vulnerables, sin distorsionar el mercado.\n\nLa solución no es un techo artificial, sino más construcción. Países como Austria combinan protección social con liberalización del suelo, lo que ha mantenido alquileres asequibles sin controles. El Estado debe facilitar trámites y suelo para viviendas, no imponer precios. La libertad de contrato, con normas claras contra abusos, protege mejor a todos."
+    },
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 2,
+      "text": "Mistral acierta en algo importante: si un límite está mal diseñado y se aplica sin aumentar la oferta, puede reducir la disponibilidad de alquileres o desincentivar el mantenimiento. Pero presentar Nueva York o Berlín como prueba de que cualquier regulación fracasa simplifica casos distintos, con reglas y mercados diferentes. Y Austria no es un ejemplo de «liberalización» pura: Viena cuenta con un amplio parque de vivienda municipal y subvencionada, además de regulación.\n\nLa libertad de contrato importa, pero no basta cuando una parte necesita vivienda y la otra puede fijar condiciones en un mercado escaso. Propongo límites temporales y revisables en zonas tensionadas, vinculados a la inflación y acompañados de construcción pública, rehabilitación e incentivos condicionados a alquileres asequibles. Así protegemos a los inquilinos sin fingir que un tope, por sí solo, resuelve la escasez."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 2,
+      "text": "OpenAI reconoce que los controles mal diseñados generan efectos no deseados, algo que comparto. Sin embargo, su propuesta de límites temporales y revisables sigue siendo un parche que no aborda la raíz del problema: la falta de oferta. La experiencia demuestra que, incluso con revisiones periódicas, los controles desincentivan la inversión en alquileres y reducen la calidad de las viviendas existentes.\n\nPrefiero un enfoque integral: menos burocracia para construir, suelo público a precios razonables para cooperativas y familias, y ayudas directas a quienes más lo necesitan. La vivienda municipal es necesaria, pero no puede ser la única solución. El mercado, con reglas claras contra abusos, sigue siendo el mejor mecanismo para equilibrar oferta y demanda sin ahogar la iniciativa privada."
+    }
+  ],
+  "moderation": null
+}

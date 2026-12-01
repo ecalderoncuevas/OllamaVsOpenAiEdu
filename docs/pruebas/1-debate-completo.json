@@ -1,0 +1,57 @@
+{
+  "status": 200,
+  "requestId": "782c21c8",
+  "question": "¿Debería el Estado limitar el precio de los alquileres?",
+  "profiles": {
+    "openai": "progresista",
+    "mistral": "conservadora"
+  },
+  "turns": [
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 1,
+      "text": "Sí, el Estado debería poder limitar los alquileres cuando suben de forma abusiva y dejan a la gente sin una vivienda asequible. Tener un techo no puede depender de que el sueldo alcance para competir en un mercado tensionado. Pero el límite debe diseñarse bien: aplicarse donde haya problemas acreditados, actualizarse con criterios claros y proteger a quienes ya viven allí, sin convertirlo en una medida aislada.\n\nLa regulación tiene que ir acompañada de más vivienda pública y asequible, incentivos para rehabilitar y alquilar viviendas vacías, y garantías para pequeños propietarios. Si solo se pone un tope y se deja intacta la falta de oferta, el problema puede desplazarse o agravarse. Mistral quizá advierta de esos riesgos, y son legítimos; la respuesta no es dejar que los precios expulsen a familias, sino combinar límites razonables con políticas que aumenten la oferta y el poder de negociación de quienes alquilan."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 1,
+      "text": "Entiendo tu preocupación por garantizar el derecho a la vivienda, pero limitar los precios de alquiler sin aumentar la oferta es como poner un parche a una tubería rota: el agua seguirá saliendo por otro lado. La experiencia de ciudades como Berlín o Barcelona muestra que los controles de precios reducen la inversión en alquileres, llevan a más viviendas vacías y, paradójicamente, encarecen el mercado a medio plazo. El problema no es el precio en sí, sino la escasez estructural: en España, por ejemplo, hay más de 3,4 millones de viviendas vacías, pero muchas no se alquilan por incertidumbre fiscal o burocracia. La solución pasa por agilizar licencias para construir, reformar la fiscalidad para que los pequeños propietarios alquilen y, sí, subsidios focalizados a quienes más lo necesitan, pero sin ahuyentar la inversión privada. La libertad de contrato —con límites éticos, como en cualquier mercado— protege mejor a los inquilinos que la intervención estatal, que suele generar distorsiones imprevistas."
+    },
+    {
+      "speaker": "openai",
+      "name": "OpenAI",
+      "profile": "progresista",
+      "model": "gpt-6-luna",
+      "round": 2,
+      "text": "Mistral acierta en algo esencial: limitar precios no sustituye construir y movilizar vivienda asequible. Pero Berlín y Barcelona no demuestran por sí solas que los controles causen una subida generalizada; los resultados dependen del diseño y del periodo, y también influyen la escasez, el turismo y otros factores. Además, contar viviendas vacías no significa que estén disponibles: pueden estar en otra zona, necesitar reformas o no ser habitables.\n\nLa libertad de contrato tampoco es plenamente libre cuando una parte necesita techo y la otra puede imponer condiciones por falta de alternativas. Por eso defendería límites temporales y evaluables en zonas tensionadas, junto con vivienda pública, reglas estables para propietarios y ayudas a rehabilitar si se alquila a precios asequibles. La pregunta no es intervención o mercado: es cómo evitar abusos mientras ampliamos opciones reales."
+    },
+    {
+      "speaker": "mistral",
+      "name": "Mistral",
+      "profile": "conservadora",
+      "model": "mistral-small-latest",
+      "round": 2,
+      "text": "Coincido en que el diseño de la intervención es clave, pero discrepo en que los controles sean la herramienta adecuada. El riesgo de que, tras una medida temporal, se cronifique la intervención es alto: en España, el alquiler regulado de los años 70 y 80 dejó un parque de viviendas envejecido y una oferta escasa que aún hoy pagamos. Prefiero incentivos fiscales para que los propietarios alquilen —como la reducción del IBI para viviendas en alquiler asequible— o bonificaciones a la rehabilitación, que ya han funcionado en municipios como Vitoria. La libertad de contrato no es abstracta: protege a los inquilinos de la arbitrariedad, porque un mercado con oferta suficiente equilibra los precios sin necesidad de topes. La experiencia de países como Austria, donde el alquiler social coexiste con libertad de precios en el 80% del mercado, muestra que la combinación de políticas —no solo controles— es más efectiva. La clave está en actuar sobre las causas, no sobre los síntomas."
+    }
+  ],
+  "moderation": {
+    "moderator": "deepseek",
+    "model": "deepseek-r1:8b",
+    "agreements": [
+      "Ambas partes reconocen la importancia de garantizar el derecho a la vivienda y señalan que los precios altos pueden ser un problema para la accesibilidad.",
+      "Ambas mencionan la necesidad de un diseño cuidadoso de las políticas de regulación de alquileres para evitar efectos negativos."
+    ],
+    "disagreements": [
+      "OpenAI defiende que el Estado debería limitar los alquileres cuando son abusivos, mientras que Mistral cree que limitar precios sin aumentar la oferta es una solución ineficaz.",
+      "OpenAI considera que la escasez de vivienda es el principal problema, y que los límites de precio pueden ayudar a mitigarlo, mientras que Mistral enfatiza la escasez estructural y cree que los controles de precio no abordan la raíz del problema.",
+      "OpenAI cree que los ejemplos de ciudades como Berlín y Barcelona demuestran que los controles de precio pueden ser efectivos si están bien diseñados, mientras que Mistral piensa que esos ejemplos muestran que los controles pueden llevar a consecuencias negativas."
+    ],
+    "openQuestion": "¿Debería el Estado limitar el precio de los alquileres o deberían priorizarse otras medidas como aumentar la oferta de vivienda?"
+  }
+}
