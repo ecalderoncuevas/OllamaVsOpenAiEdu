@@ -2,137 +2,971 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
+
+/* Escritorio Y2K (ventanas XP, Dock y barra de menús de Mac OS X, MSN) con
+   la tarjeta de chat neumórfica en el centro. Ningún componente lleva un
+   color escrito a mano: todo sale de aquí y el modo oscuro solo cambia los
+   valores. Contrastes comprobados (WCAG) sobre --base. */
+:root,
+[data-tema="claro"] {
+  color-scheme: light;
+
+  /* Base neumórfica: fondo y tarjeta comparten color */
+  --base: #e6e1d7;
+  --sombra-clara: #ffffff;
+  --sombra-oscura: #beb6a7;
+
+  --texto: #1e1b16; /* 13.2:1 */
+  --texto-suave: #5c564c; /* 5.6:1 */
+  --linea: #cfc8bb;
+
+  /* Modelos: texto y bordes */
+  --openai: #17694a; /* 5.1:1 */
+  --mistral: #9a440d; /* 5.0:1 */
+  --deepseek: #2445a3; /* 6.6:1 */
+
+  /* Burbujas: --texto encima da más de 13:1 */
+  --openai-bg: #d8ebdf;
+  --mistral-bg: #f6ddcb;
+  --deepseek-bg: #dce3f7;
+
+  /* Texto sobre el color de un modelo (etiquetas "Turno activo") */
+  --sobre-acento: #ffffff;
+
+  /* Barra de título estilo XP: texto blanco encima */
+  --xp-titulo-1: #2a5bd7; /* 5.9:1 */
+  --xp-titulo-2: #1941a5; /* 9:1 */
+  --xp-cerrar: #b83a22; /* 5.7:1 */
+  --xp-titulo-texto: #ffffff;
+
+  /* Botón principal (Debatir) */
+  --boton-fondo: #2445a3;
+  --boton-texto: #ffffff; /* 8.5:1 */
+
+  /* Cristal: barra de menús, Dock y pastillas de los iconos */
+  --cristal: rgb(246 243 237 / 0.62);
+  --cristal-borde: rgb(255 255 255 / 0.55);
+  --cristal-sombra: 0 8px 30px rgb(60 50 35 / 0.18);
+  --cristal-menu: rgb(246 243 237 / 0.94);
+
+  /* Pegatinas Y2K (solo decoración) */
+  --sticker-verde: #4be35f; /* con --sticker-texto: 10:1 */
+  --sticker-magenta: #d61faf;
+  --sticker-azul: #3a6fe0;
+
+  /* Capa sobre el futuro fondo de MidJourney */
+  --capa-fondo: rgb(230 225 215 / 0.55);
+}
+
+[data-tema="oscuro"] {
+  color-scheme: dark;
+
+  /* Marrón cálido muy oscuro, no negro: sobre negro no se ve la sombra */
+  --base: #2a2723;
+  --sombra-clara: #36322d;
+  --sombra-oscura: #1e1c19;
+
+  --texto: #ece6da; /* 12:1 */
+  --texto-suave: #b3ab9d; /* 6.5:1 */
+  --linea: #3d3832;
+
+  --openai: #5cc79a; /* 7.1:1 */
+  --mistral: #f0965a; /* 6.5:1 */
+  --deepseek: #8fa9f5; /* 6.5:1 */
+
+  --openai-bg: #1e3a2d; /* 10:1 */
+  --mistral-bg: #45291a; /* 10.7:1 */
+  --deepseek-bg: #222d4b; /* 10.9:1 */
+
+  --sobre-acento: #1e1b16;
+
+  --xp-titulo-1: #2f4fa0; /* 7.7:1 */
+  --xp-titulo-2: #1e3c8c; /* 10:1 */
+  --xp-cerrar: #b83a22;
+  --xp-titulo-texto: #ffffff;
+
+  --boton-fondo: #8fa9f5;
+  --boton-texto: #1e1b16; /* 7.5:1 */
+
+  --cristal: rgb(42 39 35 / 0.6);
+  --cristal-borde: rgb(255 255 255 / 0.08);
+  --cristal-sombra: 0 8px 30px rgb(0 0 0 / 0.45);
+  --cristal-menu: rgb(42 39 35 / 0.95);
+
+  --sticker-verde: #3fc152;
+  --sticker-magenta: #c41c9f;
+  --sticker-azul: #3a6fe0;
+
+  --capa-fondo: rgb(42 39 35 / 0.6);
+}
+
+/* Comunes a los dos modos */
+:root {
+  --relieve:
+    8px 8px 16px var(--sombra-oscura), -8px -8px 16px var(--sombra-clara);
+  --relieve-sm:
+    4px 4px 8px var(--sombra-oscura), -4px -4px 8px var(--sombra-clara);
+  --relieve-hover:
+    6px 6px 12px var(--sombra-oscura), -6px -6px 12px var(--sombra-clara);
+  --hundido:
+    inset 4px 4px 8px var(--sombra-oscura),
+    inset -4px -4px 8px var(--sombra-clara);
+
+  --fuente-sistema:
+    -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", sans-serif;
+  --fuente-xp: Tahoma, Verdana, "Segoe UI", sans-serif;
+  --fuente-pixel: var(--font-vt323), monospace;
+  --fuente-mono: var(--font-plex), monospace;
+
+  /* Texto de las pegatinas: oscuro en los dos modos, sobre verde chillón */
+  --sticker-texto: #1e1b16;
+
+  /* Iconos "gominola": el mismo color en los dos modos */
+  --icono-azul: #2c5fd4;
+  --icono-azul-claro: #8db2ff;
+  --icono-magenta: #b8178f;
+  --icono-magenta-claro: #ff8fe6;
+  --icono-verde: #14813a;
+  --icono-verde-claro: #7ee69a;
+  --icono-naranja: #c25a0e;
+  --icono-naranja-claro: #ffb870;
+  --icono-gris: #555c66;
+  --icono-gris-claro: #c4cad2;
+  --icono-turquesa: #11707c;
+  --icono-turquesa-claro: #7fdbe4;
+
+  /* Alto que ocupan la barra de menús y el Dock */
+  --alto-menus: 28px;
+  --alto-dock: 64px;
+
+  /* Variables que necesita shadcn */
+  --background: var(--base);
+  --foreground: var(--texto);
+  --border: var(--linea);
+  --input: var(--linea);
+  --ring: var(--deepseek);
+  --radius: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --alto-dock: 84px;
+  }
+}
 
 @theme inline {
-    --color-neu: var(--neu);
-    --color-neu-foreground: var(--neu-foreground);
-    --shadow-neu: 12px 12px 32px var(--neu-shadow), -12px -12px 32px var(--neu-highlight);
-    --shadow-neu-sm: 5px 5px 10px var(--neu-shadow), -5px -5px 10px var(--neu-highlight);
-    --shadow-neu-inset: inset 6px 6px 12px var(--neu-shadow), inset -6px -6px 12px var(--neu-highlight);
-    --font-heading: var(--font-sans);
-    --font-sans: var(--font-sans);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+  --color-crema: var(--base);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-linea: var(--linea);
+  --color-openai: var(--openai);
+  --color-mistral: var(--mistral);
+  --color-deepseek: var(--deepseek);
+  --color-openai-bg: var(--openai-bg);
+  --color-mistral-bg: var(--mistral-bg);
+  --color-deepseek-bg: var(--deepseek-bg);
+  --color-acento: var(--acento);
+  --color-acento-bg: var(--acento-bg);
+  --color-sobre-acento: var(--sobre-acento);
+  --color-xp-titulo-texto: var(--xp-titulo-texto);
+  --color-sticker-verde: var(--sticker-verde);
+  --color-sticker-texto: var(--sticker-texto);
+
+  --shadow-relieve: var(--relieve);
+  --shadow-relieve-sm: var(--relieve-sm);
+  --shadow-hundido: var(--hundido);
+
+  --font-sans: var(--fuente-sistema);
+  --font-xp: var(--fuente-xp);
+  --font-mono: var(--fuente-mono);
+  --font-pixel: var(--fuente-pixel);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
 }
 
-:root {
-    --neu: #7f1d1d;
-    --neu-foreground: #fef2f2;
-    --neu-shadow: #591414;
-    --neu-highlight: #a52626;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+/* Cada elemento de un modelo toma su color de estas dos variables. */
+.modelo-openai {
+  --acento: var(--openai);
+  --acento-bg: var(--openai-bg);
 }
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+.modelo-mistral {
+  --acento: var(--mistral);
+  --acento-bg: var(--mistral-bg);
+}
+.modelo-deepseek {
+  --acento: var(--deepseek);
+  --acento-bg: var(--deepseek-bg);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+    @apply border-border;
+  }
   html {
-    @apply font-sans;
+    @apply bg-crema font-sans text-texto;
+  }
+  body {
+    @apply bg-crema text-texto;
+    font-size: 15px;
+    line-height: 1.5;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  @media (min-width: 768px) {
+    body {
+      font-size: 16px;
     }
+  }
+  :focus-visible {
+    outline: 3px solid var(--deepseek);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* ----------------------------------------------------------------------
+     Escritorio: de momento, el color base con una trama de puntos muy suave
+     y una luz difusa. Nada compite con la tarjeta.
+     ---------------------------------------------------------------------- */
+  .escritorio {
+    background-color: var(--base);
+    background-image:
+      radial-gradient(
+        ellipse at 30% 15%,
+        color-mix(in srgb, var(--sombra-clara) 55%, transparent),
+        transparent 60%
+      ),
+      radial-gradient(
+        color-mix(in srgb, var(--texto) 7%, transparent) 1px,
+        transparent 1.5px
+      );
+    background-size:
+      100% 100%,
+      14px 14px;
+    background-attachment: fixed;
+  }
+
+  .cristal {
+    background: var(--cristal);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+  }
+
+  /* ----------------------------------------------------------------------
+     Barra de menús (arriba, estilo Mac OS X)
+     ---------------------------------------------------------------------- */
+  .barra-menus {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: var(--alto-menus);
+    padding: 0 10px;
+    border-bottom: 1px solid var(--cristal-borde);
+    font-size: 13px;
+    line-height: 1;
+    color: var(--texto);
+  }
+  .menu-boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 22px;
+    padding: 0 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
+  .menu-boton:hover,
+  .menu-boton[aria-expanded="true"] {
+    background: var(--xp-titulo-1);
+    color: var(--xp-titulo-texto);
+  }
+  .menu-lista {
+    position: absolute;
+    top: 25px;
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    min-width: 230px;
+    padding: 5px;
+    border: 1px solid var(--cristal-borde);
+    border-radius: 8px;
+    background: var(--cristal-menu);
+    box-shadow: var(--cristal-sombra);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    backdrop-filter: blur(20px) saturate(160%);
+    animation: aparecer 0.12s ease-out;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+    padding: 0 10px;
+    border-radius: 5px;
+    text-align: left;
+    font-size: 13px;
+    color: var(--texto);
+  }
+  .menu-item:hover,
+  .menu-item:focus-visible {
+    background: var(--xp-titulo-1);
+    color: var(--xp-titulo-texto);
+    outline: none;
+  }
+  .menu-item[aria-current="page"]::after {
+    content: "✓";
+    margin-left: auto;
+  }
+
+  /* ----------------------------------------------------------------------
+     Dock (abajo, estilo Mac OS X) e iconos "gominola"
+     ---------------------------------------------------------------------- */
+  .dock {
+    position: fixed;
+    bottom: 8px;
+    left: 50%;
+    z-index: 50;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid var(--cristal-borde);
+    border-radius: 18px;
+    box-shadow: var(--cristal-sombra);
+    transform: translateX(-50%);
+  }
+  .dock-item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    transform-origin: bottom center;
+    transition: transform 0.15s ease-out;
+  }
+  .dock-item .icono-y2k {
+    --lado: 40px;
+  }
+  /* Punto bajo la app abierta */
+  .dock-item[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--texto);
+    transform: translateX(-50%);
+  }
+  .dock-tooltip {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--texto);
+    color: var(--base);
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 4px);
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
+  }
+  .dock-separador {
+    align-self: stretch;
+    width: 1px;
+    margin: 4px 2px;
+    background: color-mix(in srgb, var(--texto) 25%, transparent);
+  }
+  @media (min-width: 768px) {
+    .dock {
+      bottom: 10px;
+      gap: 10px;
+    }
+    .dock-item .icono-y2k {
+      --lado: 48px;
+    }
+    .dock-item:hover,
+    .dock-item:focus-visible {
+      transform: translateY(-6px) scale(1.12);
+    }
+    .dock-item:hover .dock-tooltip,
+    .dock-item:focus-visible .dock-tooltip {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+  /* Al pulsar, el icono rebota como una app que se abre. */
+  .dock-item.rebotando .icono-y2k {
+    animation: rebote-dock 0.6s ease-out;
+  }
+
+  .icono-y2k {
+    --lado: 48px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--lado);
+    height: var(--lado);
+    overflow: hidden;
+    border-radius: calc(var(--lado) / 4);
+    background: linear-gradient(
+      180deg,
+      var(--color-icono-claro),
+      var(--color-icono)
+    );
+    box-shadow:
+      inset 0 -2px 4px rgb(0 0 0 / 0.25),
+      0 2px 6px rgb(0 0 0 / 0.2);
+    color: #fff;
+  }
+  /* Reflejo superior tipo Aqua */
+  .icono-y2k::before {
+    content: "";
+    position: absolute;
+    inset: 2px 4px 50% 4px;
+    border-radius: 10px 10px 50% 50% / 10px 10px 30% 30%;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.75),
+      rgb(255 255 255 / 0)
+    );
+  }
+  .icono-y2k svg {
+    position: relative;
+    width: 58%;
+    height: 58%;
+    shape-rendering: crispEdges;
+    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35));
+  }
+  .gominola-azul {
+    --color-icono: var(--icono-azul);
+    --color-icono-claro: var(--icono-azul-claro);
+  }
+  .gominola-magenta {
+    --color-icono: var(--icono-magenta);
+    --color-icono-claro: var(--icono-magenta-claro);
+  }
+  .gominola-verde {
+    --color-icono: var(--icono-verde);
+    --color-icono-claro: var(--icono-verde-claro);
+  }
+  .gominola-naranja {
+    --color-icono: var(--icono-naranja);
+    --color-icono-claro: var(--icono-naranja-claro);
+  }
+  .gominola-gris {
+    --color-icono: var(--icono-gris);
+    --color-icono-claro: var(--icono-gris-claro);
+  }
+  .gominola-turquesa {
+    --color-icono: var(--icono-turquesa);
+    --color-icono-claro: var(--icono-turquesa-claro);
+  }
+
+  /* Iconos del escritorio, a la derecha como en Mac */
+  .icono-escritorio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 88px;
+    padding: 6px 2px;
+    border-radius: 8px;
+    transition: background-color 0.12s;
+  }
+  .icono-escritorio .icono-y2k {
+    transition: transform 0.15s ease-out;
+  }
+  .icono-escritorio:hover .icono-y2k {
+    transform: translateY(-2px) scale(1.06);
+  }
+  .icono-escritorio:active .icono-y2k {
+    transform: scale(0.95);
+  }
+  .etiqueta-escritorio {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--texto);
+  }
+  .icono-escritorio:hover .etiqueta-escritorio,
+  .icono-escritorio:focus-visible .etiqueta-escritorio {
+    background: var(--xp-titulo-1);
+    color: var(--xp-titulo-texto);
+  }
+
+  /* ----------------------------------------------------------------------
+     Pegatinas Y2K (como mucho 4 y nunca encima de la tarjeta)
+     ---------------------------------------------------------------------- */
+  .pegatina-verde {
+    display: inline-block;
+    padding: 2px 10px 1px;
+    background: var(--sticker-verde);
+    color: var(--sticker-texto);
+    font-family: var(--fuente-pixel);
+    font-size: 18px;
+    line-height: 1.1;
+    white-space: nowrap;
+    transform: rotate(-2deg);
+    box-shadow: 2px 2px 0
+      color-mix(in srgb, var(--sticker-texto) 25%, transparent);
+  }
+  .pegatina-2000 {
+    font-family: var(--fuente-pixel);
+    font-size: 64px;
+    line-height: 1;
+    color: #fff;
+    -webkit-text-stroke: 2px var(--sticker-texto);
+    paint-order: stroke fill;
+    transform: rotate(-4deg);
+  }
+
+  /* ----------------------------------------------------------------------
+     Ventanas: barra de título XP y cuerpo neumórfico
+     ---------------------------------------------------------------------- */
+  .tarjeta {
+    background: var(--base);
+    box-shadow: var(--relieve);
+    border-radius: 12px;
+    /* "clip" y no "hidden": así siguen funcionando las piezas sticky */
+    overflow: clip;
+  }
+  @media (min-width: 768px) {
+    .tarjeta {
+      border-radius: 10px 10px 16px 16px;
+    }
+  }
+  .barra-xp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 8px 0 12px;
+    background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+    color: var(--xp-titulo-texto);
+    font: 700 14px/1.2 var(--fuente-xp);
+  }
+  @media (min-width: 768px) {
+    .barra-xp {
+      font-size: 15px;
+    }
+  }
+  .boton-ventana {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    border-radius: 4px;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.3),
+      rgb(255 255 255 / 0.06)
+    );
+    color: var(--xp-titulo-texto);
+    font: 700 12px/1 var(--fuente-xp);
+  }
+  .boton-ventana-cerrar {
+    background: var(--xp-cerrar);
+  }
+  /* Los ✕ de los cuadros de diálogo sí cierran: se iluminan al pasar. */
+  button.boton-ventana {
+    cursor: pointer;
+    transition:
+      filter 0.12s,
+      transform 0.12s;
+  }
+  button.boton-ventana:hover {
+    filter: brightness(1.18);
+  }
+  button.boton-ventana:active {
+    transform: scale(0.92);
+  }
+
+  /* Botón dentro de la barra de título ("Salir del modo prueba") */
+  .boton-xp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 26px;
+    padding: 0 10px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    border-radius: 5px;
+    background: var(--base);
+    color: var(--texto);
+    font: 700 12px/1 var(--fuente-xp);
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    transition:
+      transform 0.12s,
+      box-shadow 0.12s;
+  }
+  .boton-xp:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 6px rgb(0 0 0 / 0.3);
+  }
+  .boton-xp:active {
+    transform: translateY(0);
+    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.3);
+  }
+
+  /* Ventana de aviso (pregunta, bienvenida y conclusión), inspirada en el
+     "Important Notice" de Windows 98. */
+  .aviso {
+    overflow: clip;
+    border-radius: 10px 10px 12px 12px;
+    background: var(--base);
+    box-shadow: var(--relieve-sm);
+  }
+  .aviso-titulo {
+    min-height: 30px;
+    padding: 0 6px 0 10px;
+    font-size: 13px;
+  }
+
+  /* Cuadros de diálogo nativos con aspecto de ventana */
+  .ventana-dialogo {
+    margin: auto;
+    width: min(92vw, 640px);
+    padding: 0;
+    border-radius: 10px 10px 16px 16px;
+    background: var(--base);
+    color: var(--texto);
+    box-shadow: var(--relieve);
+  }
+  .ventana-dialogo[open] {
+    animation: aparecer 0.16s ease-out;
+  }
+
+  /* ----------------------------------------------------------------------
+     Botones neumórficos: suben al pasar el ratón y se hunden al pulsar
+     ---------------------------------------------------------------------- */
+  .boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--base);
+    color: var(--texto);
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: var(--relieve-sm);
+    cursor: pointer;
+    user-select: none;
+    transition:
+      transform 0.15s ease-out,
+      box-shadow 0.15s ease-out,
+      color 0.15s;
+  }
+  @media (min-width: 768px) {
+    .boton {
+      padding: 0 16px;
+    }
+  }
+  .boton:hover:not(:disabled) {
+    color: var(--deepseek);
+    box-shadow: var(--relieve-hover);
+    transform: translateY(-1px);
+  }
+  .boton:active:not(:disabled) {
+    box-shadow: var(--hundido);
+    transform: translateY(0) scale(0.98);
+  }
+  .boton:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    box-shadow: none;
+  }
+
+  /* Debatir: color sólido con brillo Aqua; se ilumina y se hunde. */
+  .boton-principal {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--boton-fondo);
+    color: var(--boton-texto);
+    font-weight: 600;
+    box-shadow:
+      var(--relieve-sm),
+      inset 0 -3px 6px rgb(0 0 0 / 0.22);
+  }
+  .boton-principal::before {
+    content: "";
+    position: absolute;
+    inset: 2px 6px 52% 6px;
+    z-index: -1;
+    border-radius: 10px 10px 40% 40% / 10px 10px 20% 20%;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.5),
+      rgb(255 255 255 / 0)
+    );
+    pointer-events: none;
+  }
+  .boton-principal:hover:not(:disabled) {
+    color: var(--boton-texto);
+    filter: brightness(1.08);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--boton-fondo) 30%, transparent),
+      var(--relieve-hover),
+      inset 0 -3px 6px rgb(0 0 0 / 0.22);
+  }
+  .boton-principal:active:not(:disabled) {
+    filter: brightness(0.95);
+    box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.4);
+  }
+
+  /* Selectores de personalidad */
+  .selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--base);
+    box-shadow: var(--relieve-sm);
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+  .selector:has(select:not(:disabled)):hover {
+    box-shadow:
+      0 0 0 2px var(--acento),
+      var(--relieve-hover);
+  }
+  .selector:focus-within {
+    box-shadow: var(--hundido);
+  }
+
+  /* Campo de la pregunta */
+  .campo {
+    height: 48px;
+    min-width: 0;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--base);
+    box-shadow: var(--hundido);
+    transition: box-shadow 0.15s;
+  }
+  .campo::placeholder {
+    color: var(--texto-suave);
+  }
+  .campo:hover {
+    box-shadow:
+      var(--hundido),
+      0 0 0 2px color-mix(in srgb, var(--deepseek) 35%, transparent);
+  }
+
+  /* Enlaces de la barra de estado */
+  .enlace {
+    min-height: 32px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.12s;
+  }
+  .enlace:hover:not(:disabled) {
+    color: var(--deepseek);
+    text-decoration-thickness: 2px;
+  }
+
+  /* ----------------------------------------------------------------------
+     Conversación
+     ---------------------------------------------------------------------- */
+  /* Zona de mensajes hundida con la trama de puntos (halftone) */
+  .trama {
+    background-image: radial-gradient(
+      color-mix(in srgb, var(--texto) 9%, transparent) 1px,
+      transparent 1.4px
+    );
+    background-size: 10px 10px;
+  }
+
+  .burbuja {
+    cursor: pointer;
+    border-radius: 12px;
+    background: var(--acento-bg);
+    box-shadow: var(--relieve-sm);
+    transition:
+      box-shadow 0.15s,
+      transform 0.15s;
+  }
+  .burbuja:hover {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--acento) 50%, transparent),
+      var(--relieve-hover);
+  }
+  /* Turno activo: borde completo de 2px en el color del modelo */
+  [aria-current] > .burbuja,
+  .burbuja[aria-current] {
+    box-shadow:
+      0 0 0 2px var(--acento),
+      var(--relieve-sm);
+  }
+
+  /* Marcos de avatar al estilo "display picture" de MSN */
+  .marcos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .marco {
+    --face-size: 64px;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    background: var(--base);
+    box-shadow: var(--relieve-sm);
+    text-align: center;
+    transition: box-shadow 0.2s;
+  }
+  .marco[aria-current] {
+    box-shadow:
+      0 0 0 3px var(--acento),
+      var(--relieve-sm);
+  }
+  .marco-foto {
+    flex-shrink: 0;
+    padding: 4px;
+    border-radius: 12px;
+    box-shadow: var(--hundido);
+  }
+  .marco-datos {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  @media (min-width: 768px) {
+    .marcos {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    /* Pantallas bajas: avatar a la izquierda y datos a la derecha */
+    .marco {
+      --face-size: clamp(44px, calc((100dvh - 500px) / 4), 72px);
+      flex-direction: row;
+      gap: 10px;
+      padding: 10px;
+      text-align: left;
+    }
+    .marco-foto {
+      padding: 6px;
+    }
+    .marco-datos {
+      align-items: flex-start;
+    }
+  }
+  /* Pantallas altas: recuadro de MSN con el avatar grande y el nombre debajo */
+  @media (min-width: 768px) and (min-height: 1010px) {
+    .marco {
+      --face-size: clamp(64px, calc((100dvh - 820px) / 3), 120px);
+      flex-direction: column;
+      text-align: center;
+    }
+    .marco-datos {
+      align-items: center;
+    }
+  }
+
+  /* Tres bloques que parpadean: "está escribiendo…" */
+  .escribiendo span {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: var(--texto);
+    animation: parpadeo 1.2s steps(1, end) infinite;
+  }
+  .escribiendo span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .escribiendo span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+
+@keyframes parpadeo {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes rebote-dock {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-16px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-6px);
+  }
+}
+
+dialog::backdrop {
+  background: rgb(20 18 15 / 0.4);
+  backdrop-filter: blur(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  /* Dock e iconos sin movimiento al pasar el ratón */
+  .dock-item:hover,
+  .dock-item:focus-visible,
+  .icono-escritorio:hover .icono-y2k,
+  .boton:hover:not(:disabled),
+  .boton-xp:hover {
+    transform: none !important;
+  }
 }

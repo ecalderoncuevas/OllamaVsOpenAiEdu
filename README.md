@@ -69,6 +69,8 @@ OpenAI y Mistral debaten con normalidad. Después, la web conserva sus turnos, a
 Navegador -> POST /api/debate (servidor)
                1. Valida la pregunta y los perfiles
                2. OpenAI -> Mistral -> OpenAI -> Mistral
+                  Cada modelo responde {"texto", "expresion"}; el servidor
+                  valida la expresión y añade "modelo" y "personalidad"
                3. Pide la síntesis a DeepSeek (Ollama)
                4. Devuelve un JSON
 ```
@@ -78,18 +80,55 @@ Navegador -> POST /api/debate (servidor)
 | **En local** | El servidor | 200, con los turnos y la síntesis |
 | **En Vercel** | El navegador, al Ollama de quien abre la web | 503 (`stage: "ollama"`, `code: "not_configured"`), con los 4 turnos |
 
-En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la síntesis automáticamente desde el navegador.
+En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la síntesis automáticamente desde el navegador y manda la respuesta de DeepSeek a `POST /api/moderacion`, para que el servidor la valide igual que los turnos de OpenAI y Mistral.
+
+### Avatares y expresiones
+
+Cada modelo tiene un avatar [BoopFace](https://github.com/CX-ArtLab/BoopFace) con el mismo estilo y rasgos propios:
+
+| Modelo | Rol | Color | Cabeza |
+|---|---|---|---|
+| OpenAI | Debatiente, a la izquierda | Verde `#17694A` (oscuro: `#3FA97C`) | Más cuadrada (40) |
+| Mistral | Debatiente, a la derecha | Naranja `#9A440D` (oscuro: `#D8763A`) | Intermedia (70) |
+| DeepSeek | ★ Moderadora, arriba y en la conclusión | Azul `#2445A3` (oscuro: `#6F8FEA`) | Redonda (100) |
+
+- **La expresión la elige el modelo.** Los prompts piden `{"texto": "...", "expresion": "..."}` con uno de los 28 valores de `lib/expresiones.ts`. OpenAI y DeepSeek reciben además un esquema JSON con la lista; Mistral, el modo JSON.
+- **El servidor la valida.** Si `expresion` falta o no está en el catálogo, se usa `idle` y el texto se conserva. Si el JSON está roto, la respuesta entera es el texto.
+- **El navegador la reproduce.** Al mostrar un turno (con los botones, con las flechas ← → o al hacer clic en una burbuja) se ejecuta `avatar.play(turno.expresion)` en el avatar de ese modelo. Al retroceder se vuelve a reproducir.
+- **Sin animación también se sabe quién habla.** El marco del avatar y la burbuja activa llevan borde y la etiqueta «Turno activo», y el nombre del modelo siempre va escrito. Con «reducir movimiento», los avatares usan `motion="reduce"`.
+
+### Modo prueba
+
+[`/prueba`](http://localhost:3000/prueba) carga un debate de ejemplo con un turno por cada una de las 28 expresiones, repartidos entre los tres avatares, más un turno con la expresión inválida `"feliz"` (se queda en reposo sin perder el texto) y una conclusión de ejemplo. Usa el mismo componente, la misma navegación y la misma función de reproducción que un debate real, y no necesita claves ni Ollama. Se entra desde el Dock, el menú «Expresiones» y el botón de la bienvenida.
+
+### Diseño
+
+Un escritorio de principios de los 2000 con la tarjeta de chat neumórfica en el centro:
+
+- **Barra de menús de cristal** arriba (Archivo, Debate, Expresiones, Ayuda), con el interruptor de modo claro/oscuro, el estado de Ollama y la hora.
+- **Dock** abajo con iconos pixelados propios en cuadrados «gominola». Al pasar el ratón crecen y muestran su nombre, y al pulsarlos rebotan. Iconos de escritorio a la derecha en pantallas anchas.
+- **Ventanas con barra de título azul estilo XP** para la tarjeta, la pregunta, la bienvenida y la conclusión. El cuerpo de la tarjeta es del mismo color que el fondo y sale con doble sombra.
+- **Botones neumórficos** que suben al pasar el ratón y se hunden al pulsar. «Debatir» lleva brillo Aqua y nunca está desactivado: si falta la pregunta, lo avisa.
+- **Modo claro y oscuro** con los mismos tokens (`app/globals.css`). Por defecto sigue al sistema y recuerda la elección.
+- Como mucho cuatro pegatinas Y2K, siempre fuera de la tarjeta salvo el rótulo verde de la ronda. Todos los iconos y pegatinas son propios.
 
 | Archivo | Para qué sirve |
 |---|---|
 | `app/api/debate/route.ts` | Valida la petición y devuelve el JSON o el error |
 | `lib/server/debate.ts` | Coordina los turnos, los tiempos máximos y el registro |
 | `lib/server/openai.ts`, `mistral.ts` y `ollama.ts` | Llamada a cada servicio y sus errores |
-| `lib/server/personalities.ts` | Instrucciones de cada perfil |
+| `app/api/moderacion/route.ts` | Valida la síntesis de DeepSeek generada en el navegador |
+| `lib/server/personalities.ts` | Instrucciones de cada perfil, con sus gestos habituales |
+| `lib/expresiones.ts` | Catálogo de las 28 expresiones y validación; lo usan el servidor y el navegador |
+| `lib/debate-ejemplo.ts` | Debate de ejemplo del modo prueba |
 | `lib/moderator.ts` y `lib/ollama.ts` | Síntesis y conexión con Ollama; las usan el servidor y el navegador |
 | `lib/browser-moderator.ts` | Comprobación de Ollama y síntesis desde el navegador |
-| `components/chat.tsx` | Debate |
-| `components/ollama-help.tsx` | Pasos y botón para comprobar Ollama |
+| `components/chat.tsx` | Ventana del debate: turnos, navegación y reproducción de expresiones |
+| `components/avatar.tsx` | Avatar BoopFace de cada modelo |
+| `components/escritorio.tsx` | Barra de menús, Dock, iconos de escritorio, pegatinas y leyenda de expresiones |
+| `components/ventana.tsx` e `iconos.tsx` | Ventanas estilo XP e iconos pixelados |
+| `components/contexto-escritorio.tsx` | Lo que comparten el escritorio y la tarjeta (Ollama, ventanas, nuevo debate) |
+| `components/ollama-help.tsx` | Barra de estado, pasos y botón para comprobar Ollama |
 | `scripts/ollama.mjs` | Arranca Ollama con permiso para la web |
 | `scripts/probar.mjs` | Pruebas de la API |
 
@@ -107,7 +146,7 @@ En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la s�
 - **Pregunta:** es obligatoria y admite hasta 500 caracteres.
 - **Perfiles:** `conservadora`, `liberal`, `progresista` y `ecologista`.
 
-**Respuesta correcta (200).** Hay 4 turnos, y la síntesis va aparte, en `moderation`:
+**Respuesta correcta (200).** Hay 4 turnos, y la síntesis va aparte, en `moderation`. El modelo genera `texto` y `expresion`; el servidor añade `modelo`, `personalidad` y `ronda`:
 
 ```json
 {
@@ -116,17 +155,18 @@ En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la s�
   "profiles": { "openai": "progresista", "mistral": "conservadora" },
   "turns": [
     {
-      "speaker": "openai",
-      "name": "OpenAI",
-      "profile": "progresista",
-      "model": "gpt-6-luna",
-      "round": 1,
-      "text": "..."
+      "modelo": "openai",
+      "personalidad": "progresista",
+      "texto": "...",
+      "expresion": "wary",
+      "ronda": 1
     }
   ],
   "moderation": {
-    "moderator": "deepseek",
-    "model": "deepseek-r1:8b",
+    "modelo": "deepseek",
+    "personalidad": "moderadora",
+    "texto": "...",
+    "expresion": "ponder",
     "agreements": ["..."],
     "disagreements": ["..."],
     "openQuestion": "..."
@@ -156,6 +196,8 @@ En Vercel, ese 503 es el resultado esperado. Al recibirlo, la página pide la s�
 | 502 | Un servicio rechaza la clave o el modelo, o devuelve un error o una respuesta no válida |
 | 503 | Falta una clave, no se puede conectar con un servicio, se ha alcanzado su límite de uso o la app está en Vercel y el servidor no puede usar Ollama |
 | 504 | Se supera el tiempo máximo: 30 s por turno y 150 s para DeepSeek |
+
+`POST /api/moderacion` recibe `{"content": "<respuesta de DeepSeek en bruto>"}` y devuelve `{"moderation": {...}}` ya validada, o un error 400 o 502. Para comprobar que una expresión inválida acaba en reposo sin perder el texto, ejecuta `node scripts/probar.mjs expresion-invalida`.
 
 ## Ejecutar el proyecto en local
 

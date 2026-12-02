@@ -11,6 +11,7 @@ import {
   type SpeakerId,
   type Turn,
 } from "@/lib/debate"
+import { leerIntervencion } from "@/lib/expresiones"
 import { MODERATOR_TIMEOUT_MS } from "@/lib/moderator"
 import { DebateError } from "@/lib/server/errors"
 import { askMistral, MISTRAL_MODEL } from "@/lib/server/mistral"
@@ -88,6 +89,30 @@ function checkKeys() {
   }
 }
 
+// El modelo solo aporta "texto" y "expresion". El servidor comprueba que la
+// expresión está en el catálogo (si no, "idle", sin perder el texto) y añade
+// qué modelo ha hablado y con qué personalidad.
+function buildTurn(
+  requestId: string,
+  modelo: SpeakerId,
+  personalidad: Profiles[SpeakerId],
+  ronda: number,
+  answer: string
+): Turn {
+  const { texto, expresion } = leerIntervencion(answer)
+  log(
+    requestId,
+    `   ${SPEAKERS[modelo].name} ronda=${ronda} expresion=${expresion}`
+  )
+  return {
+    modelo,
+    personalidad,
+    texto: removeOwnLabel(texto, modelo),
+    expresion,
+    ronda,
+  }
+}
+
 // Añade cada turno a "turns" en cuanto termina. Así, si algo falla después, la
 // ruta puede devolver lo que ya se ha generado.
 export async function runDebate(
@@ -102,7 +127,6 @@ export async function runDebate(
   for (let round = 1; round <= ROUNDS; round++) {
     for (const speaker of SPEAKER_ORDER) {
       const { ask, model } = PROVIDERS[speaker]
-      const { name } = SPEAKERS[speaker]
       const profile = profiles[speaker]
 
       const answer = await callModel(
@@ -119,8 +143,7 @@ export async function runDebate(
           )
       )
 
-      const text = removeOwnLabel(answer, speaker)
-      turns.push({ speaker, name, profile, model, round, text })
+      turns.push(buildTurn(requestId, speaker, profile, round, answer))
     }
   }
 

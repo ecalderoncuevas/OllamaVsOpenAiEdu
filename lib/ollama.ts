@@ -75,7 +75,7 @@ export async function* streamOllama(
         raw: true,
         format,
         stream: true,
-        options: { num_ctx: 8192, num_predict: 1200, temperature: 0.2 },
+        options: { num_ctx: 8192, num_predict: 1500, temperature: 0.2 },
       }),
       signal,
     })

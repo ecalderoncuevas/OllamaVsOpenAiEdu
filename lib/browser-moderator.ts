@@ -1,5 +1,5 @@
-import type { Turn } from "@/lib/debate"
-import { MODERATOR_TIMEOUT_MS, moderate } from "@/lib/moderator"
+import type { Moderation, Turn } from "@/lib/debate"
+import { generateModeration, MODERATOR_TIMEOUT_MS } from "@/lib/moderator"
 import {
   DEFAULT_OLLAMA_MODEL,
   getMissingModelMessage,
@@ -69,7 +69,30 @@ export async function checkOllama() {
   }
 }
 
-// El navegador llama a Ollama directamente, sin pasar por el servidor.
+// El servidor valida la respuesta de DeepSeek (la expresión incluida) y añade
+// el modelo y la personalidad, igual que con OpenAI y Mistral.
+async function validateOnServer(
+  content: string,
+  signal: AbortSignal
+): Promise<Moderation> {
+  const response = await fetch("/api/moderacion", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+    signal,
+  })
+  const data = (await response.json().catch(() => null)) as
+    { moderation: Moderation } | { error: { message: string } } | null
+
+  if (data && "moderation" in data) return data.moderation
+  throw new Error(
+    data?.error.message ??
+      `El servidor ha devuelto un error ${response.status}.`
+  )
+}
+
+// El navegador llama a Ollama directamente y después manda la respuesta al
+// servidor para que la valide.
 export async function moderateInBrowser(
   question: string,
   turns: Turn[],
@@ -77,8 +100,9 @@ export async function moderateInBrowser(
 ) {
   const timeout = AbortSignal.timeout(MODERATOR_TIMEOUT_MS)
 
+  let content: string
   try {
-    return await moderate(
+    content = await generateModeration(
       {
         url: OLLAMA_URL,
         model: OLLAMA_MODEL,
@@ -97,4 +121,6 @@ export async function moderateInBrowser(
     }
     throw error
   }
+
+  return validateOnServer(content, signal)
 }

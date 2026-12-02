@@ -1,4 +1,5 @@
 import type { ChatMessage } from "@/lib/chat"
+import type { Expresion } from "@/lib/expresiones"
 import type { ProfileId } from "@/lib/profiles"
 
 export const SPEAKERS = {
@@ -7,6 +8,14 @@ export const SPEAKERS = {
 } as const
 
 export type SpeakerId = keyof typeof SPEAKERS
+
+// Los tres modelos que aparecen en el chat. DeepSeek es la moderadora.
+export type Modelo = SpeakerId | "deepseek"
+
+export const MODELOS: Record<Modelo, { name: string }> = {
+  ...SPEAKERS,
+  deepseek: { name: "DeepSeek" },
+}
 export type Profiles = Record<SpeakerId, ProfileId>
 
 // Orden de intervención en cada ronda.
@@ -23,21 +32,34 @@ export const DEFAULT_PROFILES: Profiles = {
   mistral: "conservadora",
 }
 
-export type Turn = {
-  speaker: SpeakerId
-  name: string
-  profile: ProfileId
-  model: string
-  round: number
-  text: string
+// Lo que recibe la interfaz por cada intervención. El modelo genera "texto" y
+// "expresion"; el servidor añade "modelo" y "personalidad" a partir de la
+// configuración del debate.
+export type Turno = {
+  modelo: Modelo
+  // Un perfil de lib/profiles.ts, "moderadora" o "prueba".
+  personalidad: string
+  texto: string
+  expresion: Expresion
 }
 
-export type Moderation = {
-  moderator: "deepseek"
-  model: string
+export type Turn = Turno & {
+  modelo: SpeakerId
+  personalidad: ProfileId
+  ronda: number
+}
+
+// La conclusión de DeepSeek también es un turno, con la síntesis añadida.
+export type Moderation = Turno & {
+  modelo: "deepseek"
+  personalidad: "moderadora"
   agreements: string[]
   disagreements: string[]
   openQuestion: string
+}
+
+export function isModeration(turno: Turno): turno is Moderation {
+  return turno.modelo === "deepseek" && "agreements" in turno
 }
 
 // Parte del servicio que ha fallado.
@@ -84,12 +106,12 @@ export function toChatMessages(
   ]
 
   for (const turn of turns) {
-    if (turn.speaker === speaker) {
-      messages.push({ role: "assistant", content: turn.text })
+    if (turn.modelo === speaker) {
+      messages.push({ role: "assistant", content: turn.texto })
       continue
     }
 
-    const content = `${turn.name}: ${turn.text}`
+    const content = `${SPEAKERS[turn.modelo].name}: ${turn.texto}`
     const last = messages.at(-1)
     if (last?.role === "user") last.content += `\n\n${content}`
     else messages.push({ role: "user", content })

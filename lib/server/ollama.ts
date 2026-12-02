@@ -1,7 +1,7 @@
 import "server-only"
 
 import type { Turn } from "@/lib/debate"
-import { moderate } from "@/lib/moderator"
+import { generateModeration, parseModeration } from "@/lib/moderator"
 import { DEFAULT_OLLAMA_MODEL, OllamaError } from "@/lib/ollama"
 import { DebateError } from "@/lib/server/errors"
 
@@ -23,11 +23,12 @@ export async function askModerator(
   }
 
   try {
-    return await moderate(
+    const content = await generateModeration(
       { url: "http://127.0.0.1:11434", model: OLLAMA_MODEL, signal },
       question,
       turns
     )
+    return parseModeration(content)
   } catch (error) {
     if (error instanceof OllamaError) {
       throw new DebateError("ollama", error.code, error.message)

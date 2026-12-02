@@ -52,6 +52,9 @@ export async function askMistral(
       body: JSON.stringify({
         model: MISTRAL_MODEL,
         messages: [{ role: "system", content: instructions }, ...messages],
+        // Responde con un objeto JSON. La forma se pide en las instrucciones y
+        // el servidor la valida en lib/server/debate.ts.
+        response_format: { type: "json_object" },
         max_tokens: 1000,
       }),
       signal,

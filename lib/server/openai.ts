@@ -4,6 +4,7 @@ import OpenAI from "openai"
 
 import type { ChatMessage } from "@/lib/chat"
 import type { ErrorCode } from "@/lib/debate"
+import { ESQUEMA_INTERVENCION } from "@/lib/expresiones"
 import { DebateError } from "@/lib/server/errors"
 
 export const OPENAI_MODEL = process.env.OPENAI_MODEL || "gpt-6-luna"
@@ -60,6 +61,16 @@ export async function askOpenAI(
         instructions,
         input: messages,
         reasoning: { effort: "low" },
+        // Obliga a responder con {"texto", "expresion"}. Aun así, el servidor
+        // valida la expresión en lib/server/debate.ts.
+        text: {
+          format: {
+            type: "json_schema",
+            name: "intervencion",
+            schema: ESQUEMA_INTERVENCION,
+            strict: true,
+          },
+        },
         max_output_tokens: 2000,
         store: false,
       },
