@@ -1,28 +1,54 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import * as React from "react"
 
 import {
+  AppBienvenida,
+  AppComprobar,
+  AppExpresiones,
+  AppManual,
+  CLAVE_SIN_BIENVENIDA,
+} from "@/components/apps"
+import { Chat } from "@/components/chat"
+import {
+  CONSULTA_MOVIL,
   ContextoEscritorio,
-  EVENTO_NUEVO_DEBATE,
   TEXTO_OLLAMA,
+  useConsulta,
   useEscritorio,
   useMontado,
   type Escritorio as ValorEscritorio,
 } from "@/components/contexto-escritorio"
+import CursorRetro from "@/components/cursor/CursorRetro"
+import VentanaHistorial from "@/components/historial/VentanaHistorial"
+import VentanaPapelera from "@/components/historial/VentanaPapelera"
+import BocadilloBandeja, {
+  type EstadoBocadillo,
+} from "@/components/escritorio/BocadilloBandeja"
+import { DebateProvider, useDebate } from "@/components/estado-debate"
+import Fondo from "@/components/fondo/Fondo"
+import IconoApp from "@/components/iconos/IconoApp"
+import { IconoPixel } from "@/components/iconos/IconoPixel"
+import { PuntoOllama, useOllama } from "@/components/ollama-help"
 import {
-  IconoPixel,
-  IconoY2K,
-  type ColorGominola,
-  type NombreIcono,
-} from "@/components/iconos"
-import { DialogoOllama, PuntoOllama, useOllama } from "@/components/ollama-help"
-import { IconoApp, VentanaDialogo } from "@/components/ventana"
-import { CATALOGO } from "@/lib/expresiones"
+  IconoDeApp,
+  LogoApp,
+  Ventana,
+  VentanaDialogo,
+} from "@/components/ventana"
+import { usePreferenciasCursor } from "@/hooks/usePreferenciasCursor"
 import { cn } from "@/lib/utils"
+import {
+  ALTO_BARRA_TAREAS,
+  APPS,
+  ESTADO_INICIAL,
+  esIdApp,
+  reducerVentanas,
+  ventanaActiva,
+  type Area,
+  type IdApp,
+} from "@/lib/ventanas"
 
 // ---------------------------------------------------------------------------
 // Reloj y tema
@@ -33,26 +59,19 @@ function suscribirReloj(avisar: () => void) {
   return () => window.clearInterval(id)
 }
 
-function fechaActual() {
-  const ahora = new Date()
-  const dia = ahora.toLocaleDateString("es-ES", { weekday: "short" })
-  const hora = ahora.toLocaleTimeString("es-ES", {
+function horaActual() {
+  return new Date().toLocaleTimeString("es-ES", {
     hour: "2-digit",
     minute: "2-digit",
   })
-  return `${dia.replace(".", "")} ${hora}`
 }
 
 // En el servidor no se conoce la hora de quien abre la página.
 function Reloj() {
-  const fecha = React.useSyncExternalStore(
-    suscribirReloj,
-    fechaActual,
-    () => ""
-  )
+  const hora = React.useSyncExternalStore(suscribirReloj, horaActual, () => "")
   return (
-    <time className="font-mono text-xs whitespace-nowrap tabular-nums">
-      {fecha || "--:--"}
+    <time className="font-mono text-[11px] whitespace-nowrap tabular-nums">
+      {hora || "--:--"}
     </time>
   )
 }
@@ -62,308 +81,290 @@ function useTema() {
   const montado = useMontado()
   const oscuro = montado && resolvedTheme === "dark"
   return {
+    montado,
     oscuro,
     alternar: () => setTheme(oscuro ? "light" : "dark"),
     etiqueta: oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
   }
 }
 
-function InterruptorTema() {
-  const { oscuro, alternar, etiqueta } = useTema()
-  return (
-    <button
-      type="button"
-      onClick={alternar}
-      aria-label={etiqueta}
-      title={etiqueta}
-      className="menu-boton min-w-7 justify-center text-sm"
-    >
-      <IconoPixel icono={oscuro ? "sol" : "luna"} />
-    </button>
-  )
-}
-
 // ---------------------------------------------------------------------------
-// Barra de menús (arriba)
+// Menú Inicio
 // ---------------------------------------------------------------------------
 
-type Opcion =
-  | { texto: string; href: string; actual?: boolean }
-  | { texto: string; accion: () => void }
+// Las apps del menú Inicio y del escritorio: todas tienen su icono en
+// lib/iconos.ts.
+const APPS_MENU = [
+  "debate",
+  "prueba",
+  "manual",
+  "comprobar",
+  "expresiones",
+  "historial",
+] as const satisfies readonly IdApp[]
 
-function Menu({
-  titulo,
-  opciones,
-  abierto,
-  onAbrir,
-  onCerrar,
-  onPasar,
+const OPCION_MENU = '[role="menuitem"], [role="menuitemcheckbox"]'
+
+function OpcionCasilla({
+  marcada,
+  desactivada = false,
+  onCambiar,
+  children,
 }: {
-  titulo: string
-  opciones: Opcion[]
-  abierto: boolean
-  onAbrir: () => void
-  onCerrar: (devolverFoco?: boolean) => void
-  onPasar: () => void
+  marcada: boolean
+  desactivada?: boolean
+  onCambiar: () => void
+  children: React.ReactNode
 }) {
-  const id = `menu-${React.useId()}`
-  const botonRef = React.useRef<HTMLButtonElement>(null)
-
   return (
-    <li
-      className="relative"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape" || !abierto) return
-        event.stopPropagation()
-        onCerrar()
-        botonRef.current?.focus()
-      }}
-    >
+    <li role="none">
       <button
-        ref={botonRef}
         type="button"
-        className="menu-boton"
-        aria-expanded={abierto}
-        aria-controls={id}
-        onClick={() => (abierto ? onCerrar() : onAbrir())}
-        // Como en Mac: con un menú abierto, basta pasar por encima de otro.
-        onPointerEnter={onPasar}
+        role="menuitemcheckbox"
+        aria-checked={marcada}
+        aria-disabled={desactivada || undefined}
+        tabIndex={-1}
+        className="menu-inicio__opcion menu-inicio__opcion--pie"
+        onClick={() => {
+          if (!desactivada) onCambiar()
+        }}
       >
-        {titulo}
+        <span aria-hidden="true" className="menu-inicio__casilla">
+          {marcada ? "✓" : ""}
+        </span>
+        {children}
       </button>
-      {abierto && (
-        <ul id={id} className="menu-lista">
-          {opciones.map((opcion) => (
-            <li key={opcion.texto}>
-              {"href" in opcion ? (
-                <Link
-                  href={opcion.href}
-                  className="menu-item"
-                  aria-current={opcion.actual ? "page" : undefined}
-                  onClick={() => onCerrar()}
-                >
-                  {opcion.texto}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  className="menu-item w-full"
-                  onClick={() => {
-                    onCerrar()
-                    opcion.accion()
-                  }}
-                >
-                  {opcion.texto}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </li>
   )
 }
 
-function BarraMenus() {
-  const { prueba, ollama, abrirAyuda, abrirLeyenda, nuevoDebate } =
-    useEscritorio()
+function MenuInicio({
+  id,
+  onCerrar,
+}: {
+  id: string
+  onCerrar: (devolverFoco: boolean) => void
+}) {
+  const { abrir, pedirNuevoDebate, cursor } = useEscritorio()
   const tema = useTema()
-  const [abierto, setAbierto] = React.useState<string | null>(null)
-  const barraRef = React.useRef<HTMLElement>(null)
+  const listaRef = React.useRef<HTMLUListElement>(null)
 
-  // Se cierra al pulsar fuera.
+  // Al abrirse, el foco va a la primera opción.
   React.useEffect(() => {
-    if (!abierto) return
-    const alPulsar = (event: PointerEvent) => {
-      if (!barraRef.current?.contains(event.target as Node)) setAbierto(null)
-    }
-    document.addEventListener("pointerdown", alPulsar)
-    return () => document.removeEventListener("pointerdown", alPulsar)
-  }, [abierto])
+    listaRef.current?.querySelector<HTMLElement>(OPCION_MENU)?.focus()
+  }, [])
 
-  const menus: { titulo: string; opciones: Opcion[] }[] = [
-    {
-      titulo: "Archivo",
-      opciones: [
-        { texto: "Nuevo debate", accion: nuevoDebate },
-        { texto: tema.etiqueta, accion: tema.alternar },
-      ],
-    },
-    {
-      titulo: "Debate",
-      opciones: [
-        { texto: "Mesa de debate", href: "/", actual: !prueba },
-        { texto: "Comprobar mi Ollama", accion: ollama.comprobar },
-      ],
-    },
-    {
-      titulo: "Expresiones",
-      opciones: [
-        { texto: "Modo prueba · 28", href: "/prueba", actual: prueba },
-        { texto: "Las 28 expresiones", accion: abrirLeyenda },
-      ],
-    },
-    {
-      titulo: "Ayuda",
-      opciones: [{ texto: "Cómo usar tu Ollama", accion: abrirAyuda }],
-    },
-  ]
+  function elegir(accion: () => void) {
+    onCerrar(false)
+    accion()
+  }
+
+  function alPulsarTecla(event: React.KeyboardEvent) {
+    const opciones = [
+      ...(listaRef.current?.querySelectorAll<HTMLElement>(OPCION_MENU) ?? []),
+    ]
+    const actual = opciones.indexOf(document.activeElement as HTMLElement)
+    let siguiente: number | null = null
+    if (event.key === "ArrowDown") siguiente = (actual + 1) % opciones.length
+    else if (event.key === "ArrowUp")
+      siguiente = (actual - 1 + opciones.length) % opciones.length
+    else if (event.key === "Home") siguiente = 0
+    else if (event.key === "End") siguiente = opciones.length - 1
+    else if (event.key === "Escape") {
+      event.preventDefault()
+      event.stopPropagation()
+      onCerrar(true)
+      return
+    } else if (event.key === "Tab") {
+      onCerrar(false)
+      return
+    }
+    if (siguiente === null) return
+    event.preventDefault()
+    opciones[siguiente]?.focus()
+  }
 
   return (
-    <header ref={barraRef} className="barra-menus cristal">
-      <Link
-        href="/"
-        className="menu-boton gap-2 font-bold"
-        aria-label="Mesa de debate IA: inicio"
-      >
-        <IconoApp />
+    <div className="menu-inicio" onKeyDown={alPulsarTecla}>
+      <div className="menu-inicio__cabecera">
+        <LogoApp className="size-7" />
         <span>Mesa de debate IA</span>
-      </Link>
-      <nav aria-label="Menús" className="hidden md:block">
-        <ul className="flex items-center gap-0.5">
-          {menus.map(({ titulo, opciones }) => (
-            <Menu
-              key={titulo}
-              titulo={titulo}
-              opciones={opciones}
-              abierto={abierto === titulo}
-              onAbrir={() => setAbierto(titulo)}
-              onCerrar={() => setAbierto(null)}
-              onPasar={() => {
-                if (abierto) setAbierto(titulo)
-              }}
-            />
-          ))}
-        </ul>
-      </nav>
-      <span className="flex-1" />
-      <InterruptorTema />
-      <button
-        type="button"
-        onClick={ollama.comprobar}
-        disabled={ollama.estado === "comprobando"}
-        title="Comprobar mi Ollama"
-        className="menu-boton hidden md:inline-flex"
+      </div>
+      <ul
+        ref={listaRef}
+        id={id}
+        role="menu"
+        aria-label="Menú Inicio"
+        className="menu-inicio__lista"
       >
-        <PuntoOllama estado={ollama.estado} />
-        {TEXTO_OLLAMA[ollama.estado]}
-      </button>
-      <span className="px-1.5">
-        <Reloj />
-      </span>
-    </header>
+        {APPS_MENU.map((app) => (
+          <li key={app} role="none">
+            <button
+              type="button"
+              role="menuitem"
+              tabIndex={-1}
+              className="menu-inicio__opcion"
+              onClick={() => elegir(() => abrir(app))}
+            >
+              <IconoApp id={app} tamano={32} />
+              {APPS[app].titulo}
+            </button>
+          </li>
+        ))}
+        <li role="separator" className="menu-inicio__separador" />
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="menu-inicio__opcion menu-inicio__opcion--pie"
+            onClick={() => elegir(pedirNuevoDebate)}
+          >
+            <IconoApp id="debate" tamano={16} />
+            Nuevo debate
+          </button>
+        </li>
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            className="menu-inicio__opcion menu-inicio__opcion--pie"
+            onClick={() => elegir(tema.alternar)}
+          >
+            <IconoPixel
+              icono={tema.oscuro ? "sol" : "luna"}
+              className="size-5"
+            />
+            {tema.oscuro ? "Modo claro" : "Modo oscuro"}
+          </button>
+        </li>
+        {/* Casillas como las del Panel de control: el menú sigue abierto para
+            que se vea el cambio. */}
+        <OpcionCasilla
+          marcada={cursor.clasico}
+          onCambiar={cursor.alternarClasico}
+        >
+          Cursor clásico
+        </OpcionCasilla>
+        <OpcionCasilla
+          marcada={cursor.rastro}
+          desactivada={!cursor.clasico}
+          onCambiar={cursor.alternarRastro}
+        >
+          Rastro del puntero
+        </OpcionCasilla>
+      </ul>
+    </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Dock (abajo)
+// Barra de tareas (abajo)
 // ---------------------------------------------------------------------------
 
-type ElementoDock = {
-  nombre: string
-  icono: NombreIcono
-  color: ColorGominola
-  // En pantalla estrecha solo caben tres.
-  siempre?: boolean
-  separado?: boolean
-} & ({ href: string; abierta: boolean } | { accion: () => void })
+function BarraTareas() {
+  const { estado, activa, abrir, minimizar, ollama } = useEscritorio()
+  const tema = useTema()
+  const [menu, setMenu] = React.useState(false)
+  const inicioRef = React.useRef<HTMLButtonElement>(null)
+  const zonaRef = React.useRef<HTMLDivElement>(null)
+  const idMenu = React.useId()
 
-// Al pulsar, el icono rebota como una app que se abre. Se reinicia la
-// animación aunque se pulse varias veces seguidas.
-function rebotar(el: HTMLElement) {
-  el.classList.remove("rebotando")
-  void el.offsetWidth
-  el.classList.add("rebotando")
-}
-
-function Dock() {
-  const { prueba, abrirAyuda, abrirLeyenda, nuevoDebate } = useEscritorio()
-
-  const elementos: ElementoDock[] = [
-    {
-      nombre: "Mesa de debate IA",
-      icono: "debate",
-      color: "azul",
-      href: "/",
-      abierta: !prueba,
-      siempre: true,
-    },
-    {
-      nombre: "Modo prueba · 28",
-      icono: "prueba",
-      color: "magenta",
-      href: "/prueba",
-      abierta: prueba,
-      siempre: true,
-    },
-    {
-      nombre: "Expresiones",
-      icono: "expresiones",
-      color: "verde",
-      accion: abrirLeyenda,
-    },
-    {
-      nombre: "Cómo usar tu Ollama",
-      icono: "ayuda",
-      color: "naranja",
-      accion: abrirAyuda,
-    },
-    {
-      nombre: prueba
-        ? "Papelera: salir del modo prueba"
-        : "Papelera: nuevo debate",
-      icono: "papelera",
-      color: "gris",
-      accion: nuevoDebate,
-      siempre: true,
-      separado: true,
-    },
-  ]
+  // El menú se cierra al pulsar fuera.
+  React.useEffect(() => {
+    if (!menu) return
+    const alPulsar = (event: PointerEvent) => {
+      if (!zonaRef.current?.contains(event.target as Node)) setMenu(false)
+    }
+    document.addEventListener("pointerdown", alPulsar)
+    return () => document.removeEventListener("pointerdown", alPulsar)
+  }, [menu])
 
   return (
-    <nav aria-label="Dock" className="dock cristal">
-      {elementos.map((elemento) => {
-        const contenido = (
-          <>
-            <IconoY2K icono={elemento.icono} color={elemento.color} />
-            <span aria-hidden="true" className="dock-tooltip">
-              {elemento.nombre}
-            </span>
-          </>
-        )
-        const clase = cn("dock-item", !elemento.siempre && "max-md:hidden")
-        return (
-          <React.Fragment key={elemento.icono}>
-            {elemento.separado && (
-              <span aria-hidden="true" className="dock-separador" />
-            )}
-            {"href" in elemento ? (
-              <Link
-                href={elemento.href}
-                aria-label={elemento.nombre}
-                aria-current={elemento.abierta ? "page" : undefined}
-                className={clase}
-                onClick={(event) => rebotar(event.currentTarget)}
-              >
-                {contenido}
-              </Link>
-            ) : (
+    <footer className="barra-tareas">
+      <div ref={zonaRef} className="relative h-full">
+        <button
+          ref={inicioRef}
+          type="button"
+          className="boton-inicio"
+          aria-haspopup="menu"
+          aria-expanded={menu}
+          aria-controls={menu ? idMenu : undefined}
+          aria-label="Inicio"
+          onClick={() => setMenu((abierto) => !abierto)}
+        >
+          <LogoApp className="size-[18px]" />
+          <span aria-hidden="true" className="max-md:hidden">
+            Inicio
+          </span>
+        </button>
+        {menu && (
+          <MenuInicio
+            id={idMenu}
+            onCerrar={(devolverFoco) => {
+              setMenu(false)
+              if (devolverFoco) inicioRef.current?.focus()
+            }}
+          />
+        )}
+      </div>
+
+      <ul aria-label="Ventanas abiertas" className="tareas">
+        {estado.orden.map((id) => {
+          const v = estado.ventanas[id]
+          const esActiva = activa === id
+          const detalle = esActiva
+            ? ", ventana activa"
+            : v.minimizada
+              ? ", minimizada"
+              : ""
+          return (
+            <li key={id} className="min-w-0">
               <button
+                id={`tarea-${id}`}
                 type="button"
-                aria-label={elemento.nombre}
-                className={clase}
-                onClick={(event) => {
-                  rebotar(event.currentTarget)
-                  elemento.accion()
-                }}
+                className="tarea"
+                aria-pressed={esActiva}
+                aria-label={`${APPS[id].titulo}${detalle}`}
+                title={APPS[id].titulo}
+                // Si está activa, se minimiza; si no, se restaura y se enfoca.
+                onClick={() => (esActiva ? minimizar(id) : abrir(id))}
               >
-                {contenido}
+                <IconoDeApp id={id} tamano={16} />
+                <span aria-hidden="true" className="truncate max-md:hidden">
+                  {APPS[id].titulo}
+                </span>
               </button>
-            )}
-          </React.Fragment>
-        )
-      })}
-    </nav>
+            </li>
+          )
+        })}
+      </ul>
+
+      <div className="bandeja">
+        <button
+          type="button"
+          onClick={tema.alternar}
+          aria-label={tema.etiqueta}
+          title={tema.etiqueta}
+          className="bandeja__boton"
+        >
+          <IconoPixel icono={tema.oscuro ? "sol" : "luna"} className="size-4" />
+        </button>
+        <button
+          id={ID_BANDEJA_OLLAMA}
+          type="button"
+          onClick={() => abrir("comprobar")}
+          title="Comprobar Ollama"
+          className="bandeja__boton max-md:hidden"
+        >
+          <PuntoOllama estado={ollama.estado} />
+          <span aria-hidden="true">Ollama</span>
+          <span className="sr-only">{TEXTO_OLLAMA[ollama.estado]}</span>
+        </button>
+        <Reloj />
+      </div>
+    </footer>
   )
 }
 
@@ -371,54 +372,61 @@ function Dock() {
 // Iconos del escritorio y pegatinas
 // ---------------------------------------------------------------------------
 
-function IconosEscritorio() {
-  const { abrirAyuda, abrirLeyenda, nuevoDebate } = useEscritorio()
-  const router = useRouter()
+type IconoEscritorio = {
+  id: (typeof APPS_MENU)[number] | "papelera"
 
-  const iconos: {
-    nombre: string
-    icono: NombreIcono
-    color: ColorGominola
-    accion: () => void
-  }[] = [
-    // "Mi equipo": DeepSeek modera con el Ollama de este equipo.
-    {
-      nombre: "Mi equipo",
-      icono: "equipo",
-      color: "turquesa",
-      accion: abrirAyuda,
-    },
-    {
-      nombre: "Debates",
-      icono: "debate",
-      color: "azul",
-      accion: () => router.push("/"),
-    },
-    {
-      nombre: "Expresiones",
-      icono: "expresiones",
-      color: "verde",
-      accion: abrirLeyenda,
-    },
-    {
-      nombre: "Papelera",
-      icono: "papelera",
-      color: "gris",
-      accion: nuevoDebate,
-    },
-  ]
+  nombre: string
+}
+
+const ICONOS_ESCRITORIO: IconoEscritorio[] = [
+  ...APPS_MENU.map((id) => ({ id, nombre: APPS[id].titulo })),
+  { id: "papelera", nombre: "Papelera" },
+]
+
+// Clic = seleccionar; doble clic o Intro = abrir. En pantallas táctiles, un
+// toque abre.
+function IconosEscritorio({ oculto }: { oculto: boolean }) {
+  const { abrir, movil } = useEscritorio()
+  const [seleccionado, setSeleccionado] = React.useState<string | null>(null)
+  const tactil = React.useRef(false)
+
+  function abrirIcono(id: IconoEscritorio["id"]) {
+    setSeleccionado(null)
+    abrir(id)
+  }
 
   return (
-    <nav
-      aria-label="Escritorio"
-      className="fixed top-12 right-6 z-10 hidden xl:block"
-    >
-      <ul className="flex flex-col gap-[18px]">
-        {iconos.map(({ nombre, icono, color, accion }) => (
-          <li key={nombre}>
-            <button type="button" className="icono-escritorio" onClick={accion}>
-              <IconoY2K icono={icono} color={color} />
-              <span className="etiqueta-escritorio cristal">{nombre}</span>
+    <nav aria-label="Escritorio" className="iconos-escritorio" hidden={oculto}>
+      <ul>
+        {ICONOS_ESCRITORIO.map(({ id, nombre }) => (
+          // La Papelera va en la esquina inferior derecha, como en XP.
+          <li key={id} className={cn(id === "papelera" && "icono-papelera")}>
+            <button
+              type="button"
+              className="icono-escritorio"
+              aria-pressed={seleccionado === id}
+              title={movil ? undefined : "Doble clic o Intro para abrir"}
+              onPointerDown={(event) => {
+                tactil.current = event.pointerType !== "mouse"
+              }}
+              onClick={(event) => {
+                // detail === 0: lo ha pulsado el teclado.
+                if (event.detail === 0 || tactil.current || movil)
+                  abrirIcono(id)
+                else setSeleccionado(id)
+              }}
+              onDoubleClick={() => abrirIcono(id)}
+              onBlur={() => setSeleccionado(null)}
+            >
+              {/* Solo el de Expresiones (un avatar BoopFace) reacciona */}
+              <span className="icono-escritorio__dibujo">
+                <IconoApp
+                  id={id}
+                  tamano={48}
+                  reaccionar={id === "expresiones"}
+                />
+              </span>
+              <span className="etiqueta-escritorio">{nombre}</span>
             </button>
           </li>
         ))}
@@ -427,76 +435,53 @@ function IconosEscritorio() {
   )
 }
 
-// Estrella de 12 puntas.
-function puntosEstrella(puntas: number, exterior: number, interior: number) {
-  return Array.from({ length: puntas * 2 }, (_, i) => {
-    const radio = i % 2 === 0 ? exterior : interior
-    const angulo = (Math.PI * i) / puntas - Math.PI / 2
-    return `${(60 + radio * Math.cos(angulo)).toFixed(1)},${(60 + radio * Math.sin(angulo)).toFixed(1)}`
-  }).join(" ")
-}
-
-const ESTRELLA = puntosEstrella(12, 58, 24)
-
-// Decoración Y2K: solo en los márgenes, detrás de la tarjeta y oculta a los
-// lectores de pantalla. La cuarta pegatina (el rótulo verde de la ronda) va
-// dentro de la tarjeta porque además informa.
+// Decoración Y2K: una pegatina, siempre detrás de las ventanas y oculta a los
+// lectores de pantalla. El rótulo verde de la ronda va dentro de la mesa de
+// debate porque además informa.
 function Pegatinas() {
   return (
-    <div aria-hidden="true" className="pointer-events-none hidden lg:block">
-      <svg
-        viewBox="0 0 120 120"
-        className="fixed top-12 left-[1.5vw] z-0 size-[120px] rotate-[8deg] drop-shadow-[2px_3px_0_rgb(0_0_0/0.15)]"
-      >
-        <polygon points={ESTRELLA} fill="var(--sticker-magenta)" />
-      </svg>
-      <p className="pegatina-2000 fixed right-6 bottom-3 z-0">2000</p>
+    <div aria-hidden="true" className="pegatinas">
+      <p className="pegatina-2000">2000</p>
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Leyenda de las 28 expresiones
+// "Nuevo debate" del menú Inicio: "¿Empezar un debate nuevo?"
 // ---------------------------------------------------------------------------
 
-function DialogoLeyenda({ ref }: { ref: React.Ref<HTMLDialogElement> }) {
+function DialogoNuevoDebate({ ref }: { ref: React.Ref<HTMLDialogElement> }) {
+  const { abrir } = useEscritorio()
+  const { nuevoDebate } = useDebate()
   return (
-    <VentanaDialogo ref={ref} id="leyenda" titulo="Las 28 expresiones">
-      <div className="max-h-[60dvh] overflow-y-auto px-5 py-4">
-        <p className="mb-3 text-sm">
-          En cada turno, el propio modelo elige una de estas expresiones y su
-          avatar la reproduce. Si elige una que no existe, el avatar se queda en
-          reposo.
-        </p>
-        <ol className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          {CATALOGO.map(({ valor, etiqueta }, i) => (
-            <li
-              key={valor}
-              className="flex items-baseline gap-2 border-b border-linea py-1"
-            >
-              <span className="w-6 font-mono text-xs text-texto-suave">
-                {i + 1}
-              </span>
-              <span className="flex-1">{etiqueta}</span>
-              <code className="font-mono text-xs text-texto-suave">
-                {valor}
-              </code>
-            </li>
-          ))}
-        </ol>
+    <VentanaDialogo ref={ref} id="nuevo-debate" titulo="Nuevo debate">
+      <div className="flex items-start gap-4 px-5 py-4">
+        <IconoApp id="debate" tamano={48} />
+        <div>
+          <p className="font-semibold">¿Empezar un debate nuevo?</p>
+          <p className="text-sm text-texto-suave">
+            El actual sale de la mesa. Si ya había terminado, lo tienes en el
+            Historial.
+          </p>
+        </div>
       </div>
       <form
         method="dialog"
         className="flex flex-wrap justify-end gap-3 px-5 pt-2 pb-4"
+        onSubmit={(event) => {
+          const boton = (event.nativeEvent as SubmitEvent).submitter
+          if (boton?.getAttribute("value") !== "aceptar") return
+          abrir("debate")
+          // Después de que la ventana del debate esté a la vista.
+          requestAnimationFrame(nuevoDebate)
+        }}
       >
-        <Link
-          href="/prueba"
-          className="boton"
-          onClick={(event) => event.currentTarget.closest("dialog")?.close()}
-        >
-          Probar las 28 en el modo prueba
-        </Link>
-        <button className="boton boton-principal">Cerrar</button>
+        <button value="cancelar" className="boton">
+          Cancelar
+        </button>
+        <button value="aceptar" className="boton boton-principal">
+          Aceptar
+        </button>
       </form>
     </VentanaDialogo>
   )
@@ -506,44 +491,168 @@ function DialogoLeyenda({ ref }: { ref: React.Ref<HTMLDialogElement> }) {
 // Escritorio
 // ---------------------------------------------------------------------------
 
-// Fondo, barra de menús, Dock, iconos y pegatinas. La tarjeta de chat va en
-// medio y es la protagonista.
-// Va en el layout: así el estado de Ollama y las ventanas siguen igual al
-// pasar del debate al modo prueba.
-export function Escritorio({ children }: { children: React.ReactNode }) {
-  const prueba = usePathname() === "/prueba"
-  const router = useRouter()
-  const { estado, mensaje, comprobar } = useOllama()
-  const ayudaRef = React.useRef<HTMLDialogElement>(null)
-  const leyendaRef = React.useRef<HTMLDialogElement>(null)
+// El indicador de Ollama de la bandeja: el bocadillo apunta a él.
+const ID_BANDEJA_OLLAMA = "bandeja-ollama"
+
+const ESTADO_BOCADILLO = {
+  "sin-comprobar": "sin-comprobar",
+  comprobando: "sin-comprobar",
+  conectado: "conectado",
+  "sin-modelo": "sin-modelo",
+  error: "desconectado",
+} as const satisfies Record<string, EstadoBocadillo>
+
+function medirArea(): Area {
+  return {
+    ancho: window.innerWidth,
+    alto: window.innerHeight - ALTO_BARRA_TAREAS,
+  }
+}
+
+function ContenidoApp({ id }: { id: IdApp }) {
+  switch (id) {
+    case "debate":
+      return <Chat ventana="debate" />
+    case "prueba":
+      return <Chat ventana="prueba" />
+    case "bienvenida":
+      return <AppBienvenida />
+    case "manual":
+      return <AppManual />
+    case "comprobar":
+      return <AppComprobar />
+    case "expresiones":
+      return <AppExpresiones />
+    case "historial":
+      return <AppHistorial />
+    case "papelera":
+      return <VentanaPapelera />
+  }
+}
+
+function AppHistorial() {
+  const { abrir } = useEscritorio()
+  return <VentanaHistorial mostrarVentanaDebate={() => abrir("debate")} />
+}
+
+function Ventanas() {
+  const { estado } = useEscritorio()
+  if (!estado.listo) return null
+  return estado.orden.map((id) => (
+    <Ventana key={id} id={id} sinRelleno={id === "debate" || id === "prueba"}>
+      <ContenidoApp id={id} />
+    </Ventana>
+  ))
+}
+
+// Escritorio de la época de Windows XP: cada parte de la app es una ventana
+// que se puede mover, minimizar, maximizar y cerrar. La mesa de debate es la
+// principal: la más grande, centrada y delante.
+export function Escritorio() {
+  const [estado, dispatch] = React.useReducer(reducerVentanas, ESTADO_INICIAL)
+  const movil = useConsulta(CONSULTA_MOVIL)
+  const tema = useTema()
+  const { estado: estadoOllama, mensaje, fallos, comprobar } = useOllama()
+  const nuevoDebateRef = React.useRef<HTMLDialogElement>(null)
+  const preferencias = usePreferenciasCursor()
+  const { cursorClasico, setCursorClasico, rastroPuntero, setRastroPuntero } =
+    preferencias
+
+  // Al cargar: la mesa de debate y, como mucho, la Bienvenida. Con
+  // ?app=prueba (o manual, expresiones…) se abre además esa ventana delante.
+  React.useLayoutEffect(() => {
+    const movilAhora = window.matchMedia(CONSULTA_MOVIL).matches
+    let sinBienvenida = false
+    try {
+      sinBienvenida = localStorage.getItem(CLAVE_SIN_BIENVENIDA) === "1"
+    } catch {}
+    const app = new URLSearchParams(window.location.search).get("app")
+    const abrir: IdApp[] = []
+    if (!sinBienvenida && !movilAhora && app !== "bienvenida")
+      abrir.push("bienvenida")
+    abrir.push("debate")
+    dispatch({
+      tipo: "iniciar",
+      area: medirArea(),
+      abrir,
+      delante: esIdApp(app) && app !== "debate" ? app : undefined,
+    })
+
+    // Si cambia el tamaño de la pantalla, las ventanas que se queden fuera
+    // vuelven a la vista.
+    const alCambiarTamano = () => dispatch({ tipo: "area", area: medirArea() })
+    window.addEventListener("resize", alCambiarTamano)
+    return () => window.removeEventListener("resize", alCambiarTamano)
+  }, [])
+
+  const activa = ventanaActiva(estado)
+  const hayVisibles = estado.orden.some((id) => !estado.ventanas[id].minimizada)
 
   const valor = React.useMemo<ValorEscritorio>(
     () => ({
-      prueba,
-      ollama: { estado, mensaje, comprobar: () => void comprobar() },
-      abrirAyuda: () => ayudaRef.current?.showModal(),
-      abrirLeyenda: () => leyendaRef.current?.showModal(),
-      nuevoDebate: () => {
-        if (prueba) router.push("/")
-        else window.dispatchEvent(new Event(EVENTO_NUEVO_DEBATE))
+      estado,
+      activa,
+      movil,
+      abrir: (id) => dispatch({ tipo: "abrir", id }),
+      cerrar: (id) => dispatch({ tipo: "cerrar", id }),
+      enfocar: (id) => dispatch({ tipo: "enfocar", id }),
+      minimizar: (id) => dispatch({ tipo: "minimizar", id }),
+      alternarMaximizar: (id) => dispatch({ tipo: "maximizar", id }),
+      mover: (id, x, y) => dispatch({ tipo: "mover", id, x, y }),
+      pedirNuevoDebate: () => nuevoDebateRef.current?.showModal(),
+      cursor: {
+        clasico: cursorClasico,
+        alternarClasico: () => setCursorClasico((v) => !v),
+        rastro: rastroPuntero,
+        alternarRastro: () => setRastroPuntero((v) => !v),
+      },
+      ollama: {
+        estado: estadoOllama,
+        mensaje,
+        comprobar: () => void comprobar(),
       },
     }),
-    [prueba, estado, mensaje, comprobar, router]
+    [
+      estado,
+      activa,
+      movil,
+      estadoOllama,
+      mensaje,
+      comprobar,
+      cursorClasico,
+      setCursorClasico,
+      rastroPuntero,
+      setRastroPuntero,
+    ]
   )
 
   return (
     <ContextoEscritorio value={valor}>
-      <div className="escritorio min-h-dvh">
-        <BarraMenus />
-        <Pegatinas />
-        <main className="relative z-10 flex justify-center pt-[var(--alto-menus)] pb-[var(--alto-dock)] md:pt-[calc(var(--alto-menus)+12px)]">
-          {children}
-        </main>
-        <IconosEscritorio />
-        <Dock />
-        <DialogoOllama ref={ayudaRef} />
-        <DialogoLeyenda ref={leyendaRef} />
-      </div>
+      <DebateProvider>
+        <div className={cn("escritorio", movil && "escritorio--movil")}>
+          <Fondo
+            tema={tema.montado ? (tema.oscuro ? "oscuro" : "claro") : null}
+          />
+          <h1 className="sr-only">Mesa de debate IA</h1>
+          <Pegatinas />
+          {/* En pantalla estrecha, los iconos son la pantalla de inicio: solo
+              se ven sin ninguna ventana abierta. */}
+          <IconosEscritorio oculto={movil && hayVisibles} />
+          <main className="zona-ventanas">
+            <Ventanas />
+          </main>
+          <BarraTareas />
+          <BocadilloBandeja
+            estadoOllama={ESTADO_BOCADILLO[estadoOllama]}
+            fallos={fallos}
+            abrirComprobar={() => dispatch({ tipo: "abrir", id: "comprobar" })}
+            idIndicador={ID_BANDEJA_OLLAMA}
+          />
+          <DialogoNuevoDebate ref={nuevoDebateRef} />
+          {/* Al final, para quedar por encima de todo */}
+          {cursorClasico && <CursorRetro estela={rastroPuntero} />}
+        </div>
+      </DebateProvider>
     </ContextoEscritorio>
   )
 }

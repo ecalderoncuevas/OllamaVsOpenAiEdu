@@ -36,9 +36,9 @@ export type Expresion = (typeof CATALOGO)[number]["valor"]
 export const VALORES: readonly Expresion[] = CATALOGO.map((e) => e.valor)
 
 // Expresión que se usa cuando falta o no está en el catálogo.
-export const EXPRESION_POR_DEFECTO: Expresion = "idle"
+const EXPRESION_POR_DEFECTO: Expresion = "idle"
 
-export function esExpresion(valor: unknown): valor is Expresion {
+function esExpresion(valor: unknown): valor is Expresion {
   return typeof valor === "string" && (VALORES as string[]).includes(valor)
 }
 

@@ -1,43 +1,35 @@
 "use client"
 
 import type { BoopFace } from "boopface"
-import Link from "next/link"
 import * as React from "react"
 
 import { Avatar, MiniCara, type Registrar } from "@/components/avatar"
-import { EVENTO_NUEVO_DEBATE } from "@/components/contexto-escritorio"
-import { BarraEstado } from "@/components/ollama-help"
-import { Aviso, BotonesVentana, IconoApp } from "@/components/ventana"
-import { moderateInBrowser } from "@/lib/browser-moderator"
+import Escribiendo from "@/components/debate/Escribiendo"
+import FranjaPregunta from "@/components/debate/FranjaPregunta"
+import TextoTurno from "@/components/debate/TextoTurno"
 import {
-  DEFAULT_PROFILES,
+  useEscritorio,
+  useMovimientoReducido,
+} from "@/components/contexto-escritorio"
+import { useDebate } from "@/components/estado-debate"
+import { BarraEstado } from "@/components/ollama-help"
+import { SelectorPersonalidad } from "@/components/selector-personalidad"
+import { Aviso } from "@/components/ventana"
+import { useReproduccionDebate } from "@/hooks/useReproduccionDebate"
+import {
   isModeration,
   MAX_QUESTION_LENGTH,
   MODELOS,
   ROUNDS,
-  type DebateFailure,
-  type DebateSuccess,
   type Modelo,
   type Moderation,
-  type Profiles,
-  type SpeakerId,
-  type Turn,
   type Turno,
 } from "@/lib/debate"
 import { DEBATE_EJEMPLO, PREGUNTA_EJEMPLO } from "@/lib/debate-ejemplo"
 import { etiquetaDe, type Expresion } from "@/lib/expresiones"
-import { isProfileId, PROFILE_IDS, PROFILES } from "@/lib/profiles"
+import { formatearFecha } from "@/lib/historial"
+import { isProfileId, PROFILES } from "@/lib/profiles"
 import { cn } from "@/lib/utils"
-
-type Result = {
-  question: string
-  turns: Turn[]
-  moderation: Moderation | null
-}
-
-// "debate": lo hace todo el servidor. "browser": solo la síntesis, con el
-// Ollama de este equipo.
-type Task = "debate" | "browser"
 
 // Orden de los marcos de avatar: la moderadora arriba, como en MSN.
 const MARCOS: Modelo[] = ["deepseek", "openai", "mistral"]
@@ -45,27 +37,6 @@ const MARCOS: Modelo[] = ["deepseek", "openai", "mistral"]
 // ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
-
-const CONSULTA_MOVIMIENTO = "(prefers-reduced-motion: reduce)"
-
-function suscribirMovimiento(avisar: () => void) {
-  const consulta = window.matchMedia(CONSULTA_MOVIMIENTO)
-  consulta.addEventListener("change", avisar)
-  return () => consulta.removeEventListener("change", avisar)
-}
-
-function useMovimientoReducido() {
-  return React.useSyncExternalStore(
-    suscribirMovimiento,
-    () => window.matchMedia(CONSULTA_MOVIMIENTO).matches,
-    () => false
-  )
-}
-
-function unirTurnos(result: Result | null): Turno[] {
-  if (!result) return []
-  return result.moderation ? [...result.turns, result.moderation] : result.turns
-}
 
 function etiquetaPersonalidad(personalidad: string) {
   if (isProfileId(personalidad)) return PROFILES[personalidad].label
@@ -118,62 +89,52 @@ async function tocar(avatar: BoopFace, expresion: Expresion) {
   }
 }
 
-function esCampoDeTexto(target: EventTarget | null) {
+// Lleva un elemento a la vista moviendo solo la zona que tiene scroll (la de
+// los mensajes en una ventana ancha o el cuerpo de la ventana en una
+// estrecha). scrollIntoView moverá también la ventana, que tiene
+// overflow: hidden, y su barra de título se saldría por arriba.
+function desplazarDentro(
+  el: HTMLElement | null | undefined,
+  donde: "inicio" | "cerca",
+  suave: boolean
+) {
+  if (!el) return
+  let zona = el.parentElement
+  while (zona && !/auto|scroll/.test(getComputedStyle(zona).overflowY)) {
+    zona = zona.parentElement
+  }
+  if (!zona) return
+  const estilo = getComputedStyle(el)
+  const caja = el.getBoundingClientRect()
+  const marco = zona.getBoundingClientRect()
+  const arriba =
+    caja.top - marco.top - (parseFloat(estilo.scrollMarginTop) || 0)
+  const abajo =
+    caja.bottom - marco.bottom + (parseFloat(estilo.scrollMarginBottom) || 0)
+  let cambio = 0
+  if (donde === "inicio") cambio = arriba
+  else if (arriba < 0) cambio = arriba
+  else if (abajo > 0) cambio = Math.min(abajo, arriba)
+  if (Math.abs(cambio) < 1) return
+  zona.scrollBy({ top: cambio, behavior: suave ? "smooth" : "auto" })
+}
+
+// Las flechas no cambian de turno si se está escribiendo o usando un menú o
+// un desplegable (salvo si está bloqueado, como en el modo prueba).
+function ignorarFlechas(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable ||
-      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+      target.closest(
+        '[role="combobox"]:not([aria-disabled]), [role="menu"], [role="listbox"]'
+      ) !== null)
   )
 }
 
 // ---------------------------------------------------------------------------
 // Piezas de la ventana
 // ---------------------------------------------------------------------------
-
-function ProfileSelect({
-  speaker,
-  value,
-  disabled,
-  prueba,
-  onChange,
-}: {
-  speaker: SpeakerId
-  value: string
-  disabled: boolean
-  prueba: boolean
-  onChange: (value: string) => void
-}) {
-  const { name } = MODELOS[speaker]
-  return (
-    <label className={cn(`modelo-${speaker}`, "selector")}>
-      <span
-        aria-hidden="true"
-        className="size-3 shrink-0 rounded-[3px] bg-acento"
-      />
-      <span className="font-semibold text-acento">{name}</span>
-      <span aria-hidden="true" className="text-texto-suave">
-        ·
-      </span>
-      {prueba ? (
-        <span className="text-sm">Prueba</span>
-      ) : (
-        <select
-          value={value}
-          disabled={disabled}
-          aria-label={`Personalidad de ${name}`}
-          onChange={(event) => onChange(event.target.value)}
-          className="min-w-0 flex-1 cursor-pointer truncate rounded-md bg-transparent py-2 text-sm disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {PROFILE_IDS.map((id) => (
-            <option key={id} value={id} className="bg-crema text-texto">
-              {PROFILES[id].label}
-            </option>
-          ))}
-        </select>
-      )}
-    </label>
-  )
-}
 
 // Marco de avatar al estilo "display picture" de MSN. El turno activo se marca
 // con un borde y con texto, para no depender de la animación.
@@ -200,17 +161,17 @@ function MarcoAvatar({
         <Avatar modelo={modelo} reducido={reducido} registrar={registrar} />
       </span>
       <div className="marco-datos">
-        <strong className="text-sm leading-tight text-acento md:text-base">
-          {/* En pantalla estrecha no cabe "Turno activo": queda el punto y
+        <strong className="text-sm leading-tight text-acento @min-[760px]:text-base">
+          {/* En una ventana estrecha no cabe "Turno activo": queda el punto y
               el borde del marco. */}
           {activo && (
-            <span aria-hidden="true" className="md:hidden">
+            <span aria-hidden="true" className="@min-[760px]:hidden">
               ●{" "}
             </span>
           )}
           {MODELOS[modelo].name}
           {esModeradora && (
-            <span className="md:hidden">
+            <span className="@min-[760px]:hidden">
               {" "}
               <span aria-hidden="true">★</span>
               <span className="sr-only">Moderadora</span>
@@ -218,17 +179,17 @@ function MarcoAvatar({
           )}
         </strong>
         {esModeradora ? (
-          <span className="hidden rounded-full bg-deepseek px-2 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap text-sobre-acento md:inline-block">
+          <span className="hidden rounded-full bg-deepseek px-2 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap text-sobre-acento @min-[760px]:inline-block">
             ★ Moderadora
           </span>
         ) : (
-          <span className="hidden font-mono text-xs leading-tight text-texto-suave md:block">
+          <span className="hidden font-mono text-[11px] leading-tight text-texto-suave @min-[760px]:block">
             Debatiente · {rol}
           </span>
         )}
         <span
           className={cn(
-            "hidden font-mono text-xs leading-tight font-semibold text-acento md:block",
+            "hidden font-mono text-[11px] leading-tight font-semibold text-acento @min-[760px]:block",
             !activo && "invisible"
           )}
         >
@@ -253,7 +214,7 @@ function MetaTurno({
   return (
     <p
       className={cn(
-        "flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-xs text-texto-suave",
+        "flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[11px] text-texto-suave",
         className
       )}
     >
@@ -273,23 +234,28 @@ function MetaTurno({
   )
 }
 
-// Margen para que el turno activo no quede debajo de las piezas fijas: en
-// pantalla estrecha, la barra de menús y los avatares arriba, y la navegación
-// y el Dock abajo; en escritorio, la pregunta.
+// Margen para que el turno activo no quede debajo de las piezas fijas: en una
+// ventana estrecha, los avatares arriba y la navegación abajo; en una ancha,
+// la franja de la pregunta (34 px).
 const MARGEN_DESPLAZAMIENTO =
-  "scroll-mt-44 scroll-mb-36 md:scroll-mt-28 md:scroll-mb-4"
+  "scroll-mt-36 scroll-mb-28 @min-[760px]:scroll-mt-11 @min-[760px]:scroll-mb-4"
+
+// Lo que necesita cada turno para pintar su texto.
+type PropsTexto = { animar: boolean; alTerminar: () => void }
 
 function Burbuja({
   turno,
   numero,
   activo,
   onSelect,
+  texto,
   ref,
 }: {
   turno: Turno
   numero: number
   activo: boolean
   onSelect: () => void
+  texto: PropsTexto
   ref: React.Ref<HTMLElement>
 }) {
   // Lado fijo: OpenAI a la izquierda, Mistral a la derecha y DeepSeek centrada.
@@ -308,10 +274,10 @@ function Burbuja({
       className={cn(
         `modelo-${turno.modelo}`,
         MARGEN_DESPLAZAMIENTO,
-        "flex max-w-[85%] shrink-0 flex-col gap-1.5 md:max-w-[70%]",
+        "flex max-w-[85%] shrink-0 flex-col gap-1.5 @min-[760px]:max-w-[70%]",
         lado === "izquierda" && "items-start self-start",
         lado === "derecha" && "items-end self-end",
-        lado === "centro" && "items-center self-center md:max-w-[60%]"
+        lado === "centro" && "items-center self-center @min-[760px]:max-w-[60%]"
       )}
     >
       <header
@@ -329,14 +295,15 @@ function Burbuja({
       </header>
       <div
         onClick={onSelect}
+        data-cursor="mano"
         className={cn(
-          "burbuja px-4 py-3 leading-relaxed wrap-break-word whitespace-pre-wrap",
+          "burbuja px-4 py-3",
           lado === "izquierda" && "border-l-4 border-acento",
           lado === "derecha" && "border-r-4 border-acento",
           lado === "centro" && "border-t-4 border-acento"
         )}
       >
-        {turno.texto}
+        <TextoTurno texto={turno.texto} {...texto} />
       </div>
     </article>
   )
@@ -345,7 +312,7 @@ function Burbuja({
 function Puntos({ titulo, puntos }: { titulo: string; puntos: string[] }) {
   return (
     <div className="rounded-xl px-4 py-3 shadow-hundido">
-      <h3 className="mb-1 font-semibold">{titulo}</h3>
+      <h4 className="mb-1 font-semibold">{titulo}</h4>
       <ul className="list-disc space-y-1 pl-5">
         {puntos.map((punto, index) => (
           <li key={index}>{punto}</li>
@@ -355,7 +322,7 @@ function Puntos({ titulo, puntos }: { titulo: string; puntos: string[] }) {
   )
 }
 
-// La conclusión es una ventana de sistema, distinta de las burbujas: ancho
+// La conclusión es una ventana de aviso, distinta de las burbujas: ancho
 // completo, barra de título XP y más relieve. Se encuentra de un vistazo.
 function Conclusion({
   turno,
@@ -363,6 +330,7 @@ function Conclusion({
   activo,
   onSelect,
   onNuevo,
+  texto,
   ref,
 }: {
   turno: Moderation
@@ -370,6 +338,7 @@ function Conclusion({
   activo: boolean
   onSelect: () => void
   onNuevo?: () => void
+  texto: PropsTexto
   ref: React.Ref<HTMLElement>
 }) {
   return (
@@ -386,25 +355,28 @@ function Conclusion({
           "outline-[3px] outline-offset-2 outline-deepseek outline-solid"
       )}
     >
-      <div className="flex flex-col gap-3 p-4 md:p-5">
+      <div className="flex flex-col gap-3 p-4 @min-[760px]:p-5">
         <div
-          className="flex cursor-pointer items-start gap-3"
+          className="flex items-start gap-3"
+          data-cursor="mano"
           onClick={onSelect}
         >
           <MiniCara modelo="deepseek" />
           <div className="flex min-w-0 flex-col gap-1">
             <MetaTurno turno={turno} activo={activo} />
-            {turno.texto && (
-              <p className="font-medium wrap-break-word">{turno.texto}</p>
-            )}
+            <TextoTurno
+              texto={turno.texto}
+              className="font-medium"
+              {...texto}
+            />
           </div>
         </div>
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 @min-[900px]:grid-cols-2">
           <Puntos titulo="Acuerdos" puntos={turno.agreements} />
           <Puntos titulo="Desacuerdos" puntos={turno.disagreements} />
         </div>
         <div className="rounded-xl border-l-4 border-deepseek bg-deepseek-bg px-4 py-3">
-          <h3 className="font-semibold">Cuestión abierta</h3>
+          <h4 className="font-semibold">Cuestión abierta</h4>
           <p>{turno.openQuestion}</p>
         </div>
         {onNuevo && (
@@ -421,7 +393,8 @@ function Conclusion({
   )
 }
 
-function Escribiendo({ tarea }: { tarea: Task }) {
+// Mientras se espera al servidor (o al Ollama del equipo para la conclusión).
+function Esperando({ tarea }: { tarea: "debate" | "browser" }) {
   const debate = tarea === "debate"
   return (
     <div
@@ -433,9 +406,9 @@ function Escribiendo({ tarea }: { tarea: Task }) {
     >
       <div className="flex items-center gap-2">
         <MiniCara modelo={debate ? "openai" : "deepseek"} />
-        <p className="font-mono text-xs text-texto-suave">
+        <p className="font-mono text-[11px] text-texto-suave">
           {debate
-            ? "OpenAI y Mistral están escribiendo…"
+            ? "OpenAI y Mistral están preparando el debate…"
             : "DeepSeek está escribiendo la conclusión…"}
         </p>
       </div>
@@ -456,60 +429,30 @@ function Escribiendo({ tarea }: { tarea: Task }) {
   )
 }
 
-function Bienvenida() {
-  return (
-    <Aviso titulo="Bienvenida" className="m-auto w-full max-w-lg shrink-0">
-      <div className="flex flex-col gap-3 p-4 md:p-5">
-        <p>
-          Elige las personalidades y escribe una pregunta. OpenAI y Mistral
-          debatirán {ROUNDS} rondas, y DeepSeek moderará y sacará la conclusión
-          con el Ollama de tu equipo.
-        </p>
-        <p className="text-sm text-texto-suave">
-          En cada turno, el propio modelo elige la expresión de su avatar. Son
-          IA: pueden equivocarse y sus opiniones son parte del debate.
-        </p>
-        <Link href="/prueba" className="boton self-start">
-          Probar las 28 expresiones
-        </Link>
-      </div>
-    </Aviso>
-  )
-}
-
 // ---------------------------------------------------------------------------
 // Mesa de debate: el mismo componente para el debate real y el modo prueba
 // ---------------------------------------------------------------------------
 
-function Chat({ prueba = false }: { prueba?: boolean }) {
-  const reducido = useMovimientoReducido()
-  const [profiles, setProfiles] = React.useState<Profiles>(DEFAULT_PROFILES)
-  const [input, setInput] = React.useState("")
-  const [result, setResult] = React.useState<Result | null>(null)
-  const [pending, setPending] = React.useState<Task | null>(null)
-  const [error, setError] = React.useState<string | null>(null)
-  // Se ha pulsado "Debatir" sin escribir nada.
-  const [vacia, setVacia] = React.useState(false)
-  // El debate ha terminado, pero el servidor no ha podido usar Ollama.
-  const [canUseBrowser, setCanUseBrowser] = React.useState(false)
-  // Turno que se está viendo.
-  const [indice, setIndice] = React.useState(0)
+const SIN_TURNOS: Turno[] = []
 
-  const abortRef = React.useRef<AbortController | null>(null)
+// Va dentro de una <Ventana>: "debate" muestra el debate real y "prueba", el
+// debate de ejemplo con las 28 expresiones. Solo cambia de dónde salen los
+// turnos: la navegación y la reproducción son las mismas.
+function Chat({ ventana }: { ventana: "debate" | "prueba" }) {
+  const prueba = ventana === "prueba"
+  const uid = React.useId()
+  const reducido = useMovimientoReducido()
+  const { activa, pedirNuevoDebate } = useEscritorio()
+  const debate = useDebate()
+
   const inputRef = React.useRef<HTMLInputElement>(null)
   const avataresRef = React.useRef<Partial<Record<Modelo, BoopFace>>>({})
   // Expresión que llegó antes de que su avatar estuviera listo.
   const pendientesRef = React.useRef<Partial<Record<Modelo, Expresion>>>({})
+  // Avatares que esperan una respuesta.
   const esperandoRef = React.useRef(new Set<Modelo>())
   const burbujasRef = React.useRef<(HTMLElement | null)[]>([])
-  const desplazarRef = React.useRef(false)
-
-  // Solo cambia de dónde salen los turnos.
-  const question = prueba ? PREGUNTA_EJEMPLO : result?.question
-  const turnos: Turno[] = prueba ? DEBATE_EJEMPLO : unirTurnos(result)
-  const activo: Turno | undefined = turnos[indice]
-
-  React.useEffect(() => () => abortRef.current?.abort(), [])
+  const escribiendoRef = React.useRef<HTMLDivElement>(null)
 
   const registrar = React.useCallback<Registrar>((modelo, avatar) => {
     if (!avatar) {
@@ -517,6 +460,9 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
       return
     }
     avataresRef.current[modelo] = avatar
+    if (esperandoRef.current.has(modelo)) {
+      void avatar.startWaiting({ variant: "spin" }).catch(() => {})
+    }
     const expresion = pendientesRef.current[modelo]
     if (expresion) {
       delete pendientesRef.current[modelo]
@@ -534,33 +480,84 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
     void tocar(avatar, turno.expresion)
   }, [])
 
-  // Muestra un turno: lo marca como activo, reproduce su expresión y lo lleva
-  // a la vista. Lo usan los botones, el teclado y la llegada de resultados.
-  function mostrar(i: number, lista: Turno[] = turnos) {
-    const turno = lista[i]
-    if (!turno) return
-    desplazarRef.current = true
-    setIndice(i)
-    reproducir(turno)
-  }
+  // De dónde salen los turnos: el debate real vive fuera de la ventana (y su
+  // reproducción también); el de prueba, aquí. El de prueba se ve entero de
+  // golpe, sin "escribiendo…" ni texto animado (para revisar las 28
+  // expresiones a su ritmo); la navegación y la reproducción son las mismas.
+  const reproduccionPrueba = useReproduccionDebate({
+    turnos: prueba ? DEBATE_EJEMPLO : SIN_TURNOS,
+    claveDebate: 0,
+    reproducir,
+    reducido,
+    todoVisible: prueba,
+  })
+  const deb = prueba ? reproduccionPrueba : debate.reproduccion
+  const question = prueba ? PREGUNTA_EJEMPLO : debate.result?.question
+  const turnos: Turno[] = prueba ? DEBATE_EJEMPLO : debate.turnos
+  const pending = prueba ? null : debate.pending
+  const activo: Turno | undefined = turnos[deb.activo]
 
-  // Lleva a la vista el turno activo cuando ya está pintado.
+  // La ventana del debate presta sus avatares a la reproducción del debate
+  // real. Al abrirla, su avatar hace la expresión del turno activo.
+  const { registrarReproductor } = debate
+  const alAbrir = React.useEffectEvent(() => {
+    if (activo) reproducir(activo)
+  })
   React.useEffect(() => {
-    if (!desplazarRef.current) return
-    desplazarRef.current = false
-    burbujasRef.current[indice]?.scrollIntoView({
-      block: "nearest",
-      behavior: reducido ? "auto" : "smooth",
-    })
-  }, [indice, turnos.length, reducido])
+    if (prueba) return
+    registrarReproductor(reproducir)
+    alAbrir()
+    return () => registrarReproductor(null)
+  }, [prueba, registrarReproductor, reproducir])
 
-  // En el modo prueba, el primer turno se muestra al abrir la página.
+  // El turno activo se lleva a la vista desde su principio: así el texto que
+  // va creciendo se lee desde arriba.
+  const alCambiarActivo = React.useEffectEvent(() => {
+    desplazarDentro(burbujasRef.current[deb.activo], "inicio", !reducido)
+  })
   React.useEffect(() => {
-    if (prueba) reproducir(DEBATE_EJEMPLO[0])
-  }, [prueba, reproducir])
+    if (deb.activo >= 0) alCambiarActivo()
+  }, [deb.activo])
 
-  // Flechas ← → para recorrer los turnos, si no se está escribiendo.
+  // "Fulano está escribiendo…" también se ve, debajo del último turno.
+  React.useEffect(() => {
+    if (!deb.escribiendo) return
+    desplazarDentro(escribiendoRef.current, "cerca", !reducido)
+  }, [deb.escribiendo, reducido])
+
+  // Mientras se espera una respuesta, los avatares que trabajan esperan. No es
+  // la expresión de ningún turno: esa siempre la elige el modelo.
+  React.useEffect(() => {
+    if (!pending) return
+    const modelos: Modelo[] =
+      pending === "debate" ? ["openai", "mistral"] : ["deepseek"]
+    // Siempre son los mismos objetos: se van rellenando al cargar cada avatar.
+    const esperando = esperandoRef.current
+    const avatares = avataresRef.current
+    for (const modelo of modelos) {
+      esperando.add(modelo)
+      void avatares[modelo]?.startWaiting({ variant: "spin" }).catch(() => {})
+    }
+    return () => {
+      for (const modelo of modelos) {
+        esperando.delete(modelo)
+        avatares[modelo]?.stopWaiting()
+      }
+    }
+  }, [pending])
+
+  // "Nuevo debate" (desde la conclusión, la Papelera o el menú Inicio).
+  const reinicioInicial = React.useRef(debate.reinicio)
+  React.useEffect(() => {
+    if (prueba || debate.reinicio === reinicioInicial.current) return
+    for (const avatar of Object.values(avataresRef.current)) avatar?.reset()
+    inputRef.current?.focus()
+  }, [prueba, debate.reinicio])
+
+  // Flechas ← → para recorrer los turnos, solo si esta ventana es la activa y
+  // no se está escribiendo.
   const alPulsarTecla = React.useEffectEvent((event: KeyboardEvent) => {
+    if (activa !== ventana) return
     if (
       event.defaultPrevented ||
       event.altKey ||
@@ -568,14 +565,14 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
       event.metaKey
     )
       return
-    if (esCampoDeTexto(event.target) || document.querySelector("dialog[open]"))
+    if (ignorarFlechas(event.target) || document.querySelector("dialog[open]"))
       return
     if (event.key === "ArrowRight") {
       event.preventDefault()
-      mostrar(indice + 1)
+      deb.siguiente()
     } else if (event.key === "ArrowLeft") {
       event.preventDefault()
-      mostrar(indice - 1)
+      deb.anterior()
     }
   })
 
@@ -585,161 +582,12 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
     return () => window.removeEventListener("keydown", escuchar)
   }, [])
 
-  // "Nuevo debate" desde la barra de menús, el Dock o la Papelera.
-  const alPedirNuevoDebate = React.useEffectEvent(() => nuevoDebate())
+  // Debate abierto desde el Historial (solo en la ventana del debate real).
+  const lectura = prueba ? null : debate.lectura
 
-  React.useEffect(() => {
-    const escuchar = () => alPedirNuevoDebate()
-    window.addEventListener(EVENTO_NUEVO_DEBATE, escuchar)
-    return () => window.removeEventListener(EVENTO_NUEVO_DEBATE, escuchar)
-  }, [])
-
-  // Mientras se espera una respuesta, los avatares que trabajan esperan. No es
-  // la expresión de ningún turno: esa siempre la elige el modelo.
-  function esperar(modelos: Modelo[]) {
-    for (const modelo of modelos) {
-      esperandoRef.current.add(modelo)
-      void avataresRef.current[modelo]
-        ?.startWaiting({ variant: "spin" })
-        .catch(() => {})
-    }
-  }
-
-  function pararEspera() {
-    for (const modelo of esperandoRef.current) {
-      avataresRef.current[modelo]?.stopWaiting()
-    }
-    esperandoRef.current.clear()
-  }
-
-  // Ejecuta una tarea que se puede detener y, si falla, muestra el error.
-  async function run(
-    task: Task,
-    action: (signal: AbortSignal) => Promise<void>
-  ) {
-    const controller = new AbortController()
-    abortRef.current = controller
-    setPending(task)
-    setError(null)
-
-    try {
-      await action(controller.signal)
-    } catch (cause) {
-      if (controller.signal.aborted) return
-      pararEspera()
-      setError(
-        cause instanceof Error && !(cause instanceof TypeError)
-          ? cause.message
-          : "Se perdió la conexión con el servidor."
-      )
-    } finally {
-      if (!controller.signal.aborted) setPending(null)
-    }
-  }
-
-  function stop() {
-    abortRef.current?.abort()
-    pararEspera()
-    setPending(null)
-  }
-
-  // El navegador pide la síntesis directamente al Ollama de este equipo y el
-  // servidor la valida.
-  async function moderateHere(
-    question: string,
-    turns: Turn[],
-    signal: AbortSignal
-  ) {
-    esperar(["deepseek"])
-    const moderation = await moderateInBrowser(question, turns, signal)
-    if (signal.aborted) return
-
-    pararEspera()
-    setResult({ question, turns, moderation })
-    setCanUseBrowser(false)
-    setInput("")
-    // La conclusión llega la última: se muestra en cuanto está lista.
-    mostrar(turns.length, [...turns, moderation])
-  }
-
-  function startDebate() {
-    const question = input.trim()
-    if (pending) return
-    // "Debatir" nunca está desactivado: si falta la pregunta, se avisa.
-    if (!question) {
-      setVacia(true)
-      inputRef.current?.focus()
-      return
-    }
-
-    setResult({ question, turns: [], moderation: null })
-    setIndice(0)
-    setCanUseBrowser(false)
-    esperar(["openai", "mistral"])
-
-    void run("debate", async (signal) => {
-      const response = await fetch("/api/debate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, profiles }),
-        signal,
-      })
-      const data = (await response.json().catch(() => null)) as
-        DebateSuccess | DebateFailure | null
-      if (signal.aborted) return
-
-      // Si Vercel corta la petición, la respuesta no tiene nuestro formato.
-      if (!data || !("turns" in data)) {
-        throw new Error(`El servidor ha devuelto un error ${response.status}.`)
-      }
-
-      // Llega todo el debate de una vez: solo se reproduce la expresión del
-      // turno que se muestra, empezando por el primero.
-      const { turns, moderation } = data
-      const nuevo = { question, turns, moderation }
-      pararEspera()
-      setResult(nuevo)
-      mostrar(0, unirTurnos(nuevo))
-
-      if (!("error" in data)) {
-        setInput("")
-        return
-      }
-
-      const { stage, code, message } = data.error
-      setCanUseBrowser(stage === "ollama")
-
-      // En Vercel, la síntesis se pide automáticamente desde el navegador.
-      // Con cualquier otro fallo, se muestra el error del servidor.
-      if (stage !== "ollama" || code !== "not_configured") {
-        throw new Error(message)
-      }
-      setPending("browser")
-      await moderateHere(question, turns, signal)
-    })
-  }
-
-  function startBrowserModeration() {
-    if (!result || pending) return
-
-    const { question, turns } = result
-    void run("browser", (signal) => moderateHere(question, turns, signal))
-  }
-
-  // Borra el debate actual (también si aún se está generando).
-  function nuevoDebate() {
-    if (pending) stop()
-    setResult(null)
-    setIndice(0)
-    setError(null)
-    setVacia(false)
-    setCanUseBrowser(false)
-    for (const avatar of Object.values(avataresRef.current)) avatar?.reset()
-    inputRef.current?.focus()
-  }
-
-  let vs = `VS · ${ROUNDS} rondas`
-  if (prueba) vs = `Prueba · ${turnos.length} turnos`
+  let vs = `VS · Ronda 1/${ROUNDS}`
+  if (prueba) vs = "MODO PRUEBA"
+  else if (lectura) vs = `HISTORIAL · ${formatearFecha(lectura.fecha)}`
   else if (activo && isModeration(activo)) vs = "Conclusión"
   else if (activo && "ronda" in activo)
     vs = `VS · Ronda ${activo.ronda}/${ROUNDS}`
@@ -747,59 +595,41 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
 
   function rolDe(modelo: Modelo) {
     if (modelo === "deepseek") return "Moderadora"
-    return prueba ? "Prueba" : PROFILES[profiles[modelo]].label
+    return prueba ? "Prueba" : PROFILES[debate.profiles[modelo]].label
   }
 
-  return (
-    <section
-      aria-labelledby="titulo-mesa"
-      className="tarjeta flex w-full flex-col md:h-[calc(100dvh-var(--alto-menus)-12px-var(--alto-dock))] md:min-h-[600px] md:w-[min(92vw,1200px)] lg:w-[min(82vw,1200px)]"
-    >
-      {/* Barra de título estilo XP */}
-      <header className="barra-xp">
-        <IconoApp />
-        <h1 id="titulo-mesa" className="truncate">
-          Mesa de debate IA
-        </h1>
-        {prueba && (
-          <span className="pegatina-verde text-base">MODO PRUEBA</span>
-        )}
-        <span className="flex-1" />
-        {prueba && (
-          <Link href="/" className="boton-xp">
-            Salir<span className="max-sm:sr-only"> del modo prueba</span>
-          </Link>
-        )}
-        <BotonesVentana className="max-md:hidden" />
-      </header>
+  // Personalidad fija mientras hay un debate en pantalla.
+  const bloqueado = debate.pending !== null || debate.result !== null
+  const avisoId = `${uid}-aviso`
 
+  return (
+    <div className="flex min-h-full w-full flex-col @min-[760px]:h-full">
       {/* Personalidades y rótulo de la ronda */}
-      <div className="grid gap-2 border-b border-linea p-3 md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-5 md:px-4">
+      <div className="grid gap-2 border-b border-linea p-3 @min-[760px]:grid-cols-[1fr_auto_1fr] @min-[760px]:items-end @min-[760px]:gap-5 @min-[760px]:px-4">
         {(["openai", "mistral"] as const).map((speaker, i) => (
           <React.Fragment key={speaker}>
             {i === 1 && (
-              <p className="pegatina-verde justify-self-center">{vs}</p>
+              <p className="postit justify-self-center @min-[760px]:mb-2.5">
+                {vs}
+              </p>
             )}
-            <ProfileSelect
+            <SelectorPersonalidad
               speaker={speaker}
-              value={profiles[speaker]}
-              disabled={pending !== null}
+              value={debate.profiles[speaker]}
+              bloqueado={bloqueado}
               prueba={prueba}
-              onChange={(value) => {
-                if (!isProfileId(value)) return
-                setProfiles((current) => ({ ...current, [speaker]: value }))
-              }}
+              onChange={(value) => debate.setProfile(speaker, value)}
             />
           </React.Fragment>
         ))}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-3 md:grid md:min-h-0 md:grid-cols-[minmax(0,1fr)_210px] md:gap-4 md:p-4 lg:grid-cols-[minmax(0,1fr)_240px]">
-        {/* Marcos de avatar: columna a la derecha en escritorio y fila fija
-            arriba en pantalla estrecha. */}
+      <div className="flex flex-1 flex-col gap-3 p-3 @min-[760px]:grid @min-[760px]:min-h-0 @min-[760px]:grid-cols-[minmax(0,1fr)_210px] @min-[760px]:gap-4 @min-[760px]:p-4 @min-[1000px]:grid-cols-[minmax(0,1fr)_260px]">
+        {/* Marcos de avatar: columna a la derecha en una ventana ancha y fila
+            fija arriba en una estrecha. */}
         <aside
           aria-label="Participantes"
-          className="sticky top-[var(--alto-menus)] z-20 -mx-3 -mt-3 bg-crema px-3 py-2.5 shadow-[0_8px_8px_-8px_var(--sombra-oscura)] md:static md:order-last md:m-0 md:overflow-y-auto md:p-2.5 md:shadow-none"
+          className="sticky top-0 z-20 -mx-3 -mt-3 bg-crema px-3 py-2.5 shadow-[0_8px_8px_-8px_var(--sombra-oscura)] @min-[760px]:static @min-[760px]:order-last @min-[760px]:m-0 @min-[760px]:overflow-y-auto @min-[760px]:p-2.5 @min-[760px]:shadow-none"
         >
           <ul className="marcos">
             {MARCOS.map((modelo) => (
@@ -818,29 +648,32 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
         {/* Conversación */}
         <div
           role="log"
-          aria-label="Debate"
-          aria-busy={pending !== null}
-          className="trama flex min-h-[50dvh] flex-col gap-5 rounded-xl p-3 shadow-hundido md:min-h-0 md:overflow-y-auto md:p-4"
+          aria-live="polite"
+          aria-label={prueba ? "Debate de ejemplo" : "Debate"}
+          // Solo mientras no hay nada: después, los turnos se anuncian según
+          // van apareciendo (también mientras se espera la conclusión).
+          aria-busy={pending === "debate"}
+          className="trama flex min-h-[50dvh] flex-col gap-5 rounded-xl p-3 shadow-hundido @min-[760px]:min-h-0 @min-[760px]:overflow-y-auto @min-[760px]:p-4"
         >
-          {!question && <Bienvenida />}
-
-          {question && (
-            <Aviso
-              titulo="Pregunta del debate"
-              icono="?"
-              className="shrink-0 md:sticky md:-top-4 md:z-10"
-            >
-              <p className="px-4 py-3 text-lg font-semibold wrap-break-word md:px-5">
-                {question}
-              </p>
-            </Aviso>
+          {!question && (
+            <p className="m-auto max-w-xs text-center text-texto-suave">
+              Elige las personalidades y escribe una pregunta para empezar.
+            </p>
           )}
 
-          {turnos.map((turno, i) => {
+          {question && <FranjaPregunta key={question} pregunta={question} />}
+
+          {turnos.slice(0, deb.visibles).map((turno, i) => {
             const props = {
               numero: i + 1,
-              activo: i === indice,
-              onSelect: () => mostrar(i),
+              activo: i === deb.activo,
+              // Clic en el texto que se escribe: lo termina. En otro turno:
+              // pasa a ser el activo.
+              onSelect: () => deb.ir(i),
+              texto: {
+                animar: deb.debeAnimar(i),
+                alTerminar: deb.alTerminarAnimacion,
+              },
               ref: (el: HTMLElement | null) => {
                 burbujasRef.current[i] = el
               },
@@ -849,7 +682,7 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
               <Conclusion
                 key={`${i}-conclusion`}
                 turno={turno}
-                onNuevo={prueba ? undefined : nuevoDebate}
+                onNuevo={prueba ? undefined : debate.nuevoDebate}
                 {...props}
               />
             ) : (
@@ -857,74 +690,119 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
             )
           })}
 
-          {pending && <Escribiendo tarea={pending} />}
+          {deb.escribiendo && (
+            <Escribiendo ref={escribiendoRef} modelo={deb.escribiendo} />
+          )}
+
+          {/* La conclusión desde el navegador se espera cuando ya se han
+              mostrado los demás turnos. */}
+          {pending && deb.visibles >= turnos.length && !deb.escribiendo && (
+            <Esperando tarea={pending} />
+          )}
         </div>
       </div>
 
       {/* El turno activo, también para lectores de pantalla. */}
       <p aria-live="polite" className="sr-only">
         {activo
-          ? `Turno ${indice + 1} de ${turnos.length}: ${describir(activo)}`
+          ? `Turno ${deb.activo + 1} de ${turnos.length}: ${describir(activo)}`
           : ""}
       </p>
+
+      {/* Modo lectura: aviso y salida a un debate nuevo */}
+      {lectura && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-linea bg-deepseek-bg px-3 py-2 @min-[760px]:px-4">
+          <p className="min-w-48 flex-1 text-sm">
+            Estás viendo un debate guardado. Escribe una pregunta para empezar
+            otro.
+          </p>
+          <button
+            type="button"
+            onClick={debate.nuevoDebate}
+            className="boton text-sm"
+          >
+            Nuevo debate
+          </button>
+        </div>
+      )}
 
       {/* Navegación por turnos: solo cuando hay turnos */}
       {turnos.length > 0 && (
         <nav
           aria-label="Turnos del debate"
-          className="sticky bottom-[var(--alto-dock)] z-20 flex items-center gap-3 border-t border-linea bg-crema px-3 py-2 md:static md:px-4"
+          className="sticky bottom-0 z-20 flex items-center gap-3 border-t border-linea bg-crema px-3 py-2 @min-[760px]:static @min-[760px]:px-4"
         >
-          <div className="grid w-full grid-cols-[1fr_auto_1fr_auto] items-center gap-2 text-sm md:flex md:w-auto md:text-base">
+          <div className="grid w-full grid-cols-[1fr_auto_1fr_auto_auto] items-center gap-2 text-sm @min-[760px]:flex @min-[760px]:text-base">
+            {/* En una ventana muy estrecha, solo las flechas (como ↻): así
+                cabe también "+ Nuevo debate" sin otra fila. */}
             <button
               type="button"
               className="boton"
               aria-keyshortcuts="ArrowLeft"
-              disabled={indice <= 0}
-              onClick={() => mostrar(indice - 1)}
+              disabled={!deb.hayAnterior}
+              onClick={deb.anterior}
             >
-              ◀ Anterior
+              <span aria-hidden="true">◀</span>
+              <span className="@max-[480px]:sr-only">Anterior</span>
             </button>
-            <p className="text-center font-mono text-xs whitespace-nowrap md:w-32">
-              <span className="max-sm:hidden">Turno </span>
-              {indice + 1} de {turnos.length}
+            <p className="text-center font-mono text-[11px] whitespace-nowrap @min-[760px]:w-32">
+              <span className="@max-[480px]:hidden">Turno </span>
+              {Math.max(deb.activo, 0) + 1} de {turnos.length}
             </p>
             <button
               type="button"
               className="boton"
               aria-keyshortcuts="ArrowRight"
-              disabled={indice >= turnos.length - 1}
-              onClick={() => mostrar(indice + 1)}
+              disabled={!deb.haySiguiente}
+              onClick={deb.siguiente}
             >
-              Siguiente ▶
+              <span className="@max-[480px]:sr-only">Siguiente</span>
+              <span aria-hidden="true">▶</span>
             </button>
             <button
               type="button"
               className="boton"
               disabled={!activo}
-              onClick={() => activo && reproducir(activo)}
+              onClick={deb.repetir}
             >
               <span aria-hidden="true">↻</span>
-              <span className="max-sm:sr-only">Repetir expresión</span>
+              <span className="@max-[480px]:sr-only">Repetir expresión</span>
             </button>
+            <div className="flex items-center justify-end gap-4 @min-[760px]:ml-auto">
+              <span className="hidden font-mono text-[11px] text-texto-suave @min-[1000px]:block">
+                Usa ← → para moverte
+              </span>
+              {/* Discreto: el debate terminado ya está en el Historial. Si
+                  aún se está generando, se pregunta antes de pararlo. En modo
+                  lectura ya lo ofrece el aviso de arriba. */}
+              {!prueba && !lectura && (
+                <button
+                  type="button"
+                  className="boton-sutil"
+                  title="Empezar un debate nuevo"
+                  onClick={pending ? pedirNuevoDebate : debate.nuevoDebate}
+                >
+                  <span aria-hidden="true">+</span>
+                  <span className="@max-[480px]:sr-only">Nuevo debate</span>
+                </button>
+              )}
+            </div>
           </div>
-          <span className="ml-auto hidden font-mono text-xs text-texto-suave lg:block">
-            Usa ← → para moverte
-          </span>
         </nav>
       )}
 
-      {(error || (canUseBrowser && !pending)) && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-linea px-3 py-2 md:px-4">
+      {!prueba && (debate.error || (debate.canUseBrowser && !pending)) && (
+        <div className="flex flex-wrap items-center gap-3 border-t border-linea px-3 py-2 @min-[760px]:px-4">
           <p
             role="alert"
             className="min-w-60 flex-1 text-sm font-medium text-mistral"
           >
-            {error ?? "Falta la síntesis de DeepSeek."}
+            {debate.error ?? "Falta la síntesis de DeepSeek."}
           </p>
-          {canUseBrowser && (
+          {debate.canUseBrowser && (
             <button
               type="button"
-              onClick={startBrowserModeration}
+              onClick={debate.startBrowserModeration}
               className="boton text-sm"
             >
               Moderar con el Ollama de este equipo
@@ -935,7 +813,7 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
 
       {/* Pregunta y botón Debatir */}
       {prueba ? (
-        <p className="border-t border-linea px-3 py-3 text-sm md:px-4">
+        <p className="border-t border-linea px-3 py-3 text-sm @min-[760px]:px-4">
           Debate de ejemplo: un turno por cada una de las 28 expresiones,
           repartidos entre los tres avatares, un turno con una expresión que no
           existe y la conclusión. Usa la misma lógica que un debate real.
@@ -943,27 +821,24 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
       ) : (
         <form
           noValidate
-          className="border-t border-linea px-3 py-3 md:px-4"
+          className="border-t border-linea px-3 py-3 @min-[760px]:px-4"
           onSubmit={(event) => {
             event.preventDefault()
-            startDebate()
+            if (!debate.startDebate()) inputRef.current?.focus()
           }}
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
+          <div className="flex flex-col gap-2 @min-[480px]:flex-row @min-[480px]:gap-3">
             <input
               ref={inputRef}
               type="text"
               autoComplete="off"
-              value={input}
-              onChange={(event) => {
-                setInput(event.target.value)
-                setVacia(false)
-              }}
+              value={debate.input}
+              onChange={(event) => debate.setInput(event.target.value)}
               maxLength={MAX_QUESTION_LENGTH}
               placeholder="Escribe una pregunta para el debate…"
               aria-label="Pregunta para el debate"
-              aria-invalid={vacia || undefined}
-              aria-describedby={vacia ? "aviso-pregunta" : undefined}
+              aria-invalid={debate.vacia || undefined}
+              aria-describedby={debate.vacia ? avisoId : undefined}
               className="campo flex-1"
             />
             {/* Las key evitan que un doble clic en "Debatir" pulse "Detener". */}
@@ -971,7 +846,7 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
               <button
                 key="stop"
                 type="button"
-                onClick={stop}
+                onClick={debate.stop}
                 className="boton h-12 px-6"
               >
                 Detener
@@ -986,9 +861,9 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
               </button>
             )}
           </div>
-          {vacia && (
+          {debate.vacia && (
             <p
-              id="aviso-pregunta"
+              id={avisoId}
               role="alert"
               className="mt-2 text-sm font-medium text-mistral"
             >
@@ -999,7 +874,7 @@ function Chat({ prueba = false }: { prueba?: boolean }) {
       )}
 
       <BarraEstado />
-    </section>
+    </div>
   )
 }
 

@@ -1,0 +1,70 @@
+/*
+ * Cursores retro: CSS global.
+ * Importar UNA vez en app/layout.tsx:  import '@/styles/cursores.css';
+ *
+ * 1) Cursores ESTÁTICOS (sin animación). Se usan cuando el cursor animado no está activo:
+ *    movimiento reducido, cursor clásico desactivado o navegador sin soporte.
+ *    Los números después de url() son el "hotspot" (el punto que hace clic).
+ */
+html {
+  cursor: url('/cursores/flecha.png') 0 0, default;
+}
+
+a[href],
+button:not(:disabled),
+[role='button'],
+[role='option'],
+[role='menuitem'],
+[role='menuitemcheckbox'],
+[role='tab'],
+[role='combobox'],
+select,
+summary,
+label[for],
+input[type='checkbox'],
+input[type='radio'],
+input[type='submit'],
+input[type='button'],
+[data-cursor='mano'] {
+  cursor: url('/cursores/mano.png') 5 3, pointer;
+}
+
+/* Mientras carga: reloj (salvo encima de algo clicable, que sigue siendo la mano) */
+html[data-cargando='true'],
+html[data-cargando='true'] body {
+  cursor: url('/cursores/reloj.png') 6 11, wait;
+}
+
+/* Campos de texto: siempre el cursor de texto del sistema */
+input:not([type='checkbox']):not([type='radio']):not([type='submit']):not([type='button']):not([type='range']),
+textarea,
+[contenteditable='true'] {
+  cursor: text;
+}
+
+/*
+ * 2) Cursor ANIMADO activo (CursorRetro añade la clase .cursor-retro a <html>):
+ *    se oculta el cursor del sistema en todo menos en los campos de texto.
+ */
+html.cursor-retro,
+html.cursor-retro * {
+  cursor: none !important;
+}
+
+html.cursor-retro
+  :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='submit']):not([type='button']):not([type='range']),
+    textarea,
+    [contenteditable='true']
+  ) {
+  cursor: text !important;
+}
+
+/*
+ * 3) "Cursor clásico" desactivado desde el menú Inicio (clase .cursor-sistema en <html>):
+ *    cursores normales del sistema.
+ */
+html.cursor-sistema,
+html.cursor-sistema * {
+  cursor: revert !important;
+}

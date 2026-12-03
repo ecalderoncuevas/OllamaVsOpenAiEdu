@@ -1,0 +1,107 @@
+/* Cursor que sigue al ratón: por encima de TODO y sin capturar clics */
+.cursor,
+.fantasma {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  z-index: 2147483647;
+  will-change: transform, opacity;
+  opacity: 0;
+}
+
+.fantasma {
+  z-index: 2147483646;
+}
+
+/* Las imágenes son @2x (64×64) mostradas a 32×32: nítidas en pantallas retina y sin difuminar los píxeles */
+.cursor img,
+.fantasma img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  max-width: none;
+  image-rendering: pixelated;
+}
+
+/* --- MANO: al hacer clic se baja 1 px y los rayos parpadean dos veces --- */
+.manoPulsada {
+  transform: translateY(1px);
+  animation: rayos 0.22s steps(2, jump-none) 1;
+}
+
+@keyframes rayos {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* --- RELOJ: la arena cae (2 fotogramas) y el reloj se da la vuelta (90° → 180°) --- */
+.reloj {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  transform-origin: 6.5px 11px; /* centro del dibujo del reloj */
+  animation: girar 2.4s infinite;
+  animation-timing-function: step-end;
+}
+
+.reloj img {
+  position: absolute;
+  inset: 0;
+}
+
+.relojArenaArriba {
+  animation: arenaArriba 2.4s infinite step-end;
+}
+.relojArenaAbajo {
+  animation: arenaAbajo 2.4s infinite step-end;
+}
+
+/* 0–40 %: arena arriba · 40–75 %: arena abajo · 75 %: de lado · 87,5 %: dado la vuelta */
+@keyframes girar {
+  0% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(90deg);
+  }
+  87.5% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@keyframes arenaArriba {
+  0% {
+    opacity: 1;
+  }
+  40% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arenaAbajo {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}

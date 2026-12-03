@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 // Estilo común (mismo marco MSN, tamaño, acabado plano y sin dormirse) y
 // rasgos propios: color y forma de la cabeza, de más cuadrada a redonda. El
 // color cambia con el tema para que se vea bien sobre los dos fondos.
-export const ESTILO_AVATAR: Record<
+const ESTILO_AVATAR: Record<
   Modelo,
   { claro: string; oscuro: string; redondez: number; cara: string }
 > = {

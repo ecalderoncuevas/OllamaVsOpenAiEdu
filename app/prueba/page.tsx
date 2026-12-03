@@ -1,13 +1,7 @@
-import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
-import { Chat } from "@/components/chat"
-
-export const metadata: Metadata = {
-  title: "Modo prueba · Mesa de debate IA",
-}
-
-// Debate de ejemplo con un turno por cada una de las 28 expresiones. Usa el
-// mismo componente que el debate real.
+// La dirección antigua del modo prueba sigue funcionando: abre el escritorio
+// con la ventana "Modo prueba · 28" delante.
 export default function PruebaPage() {
-  return <Chat prueba />
+  redirect("/?app=prueba")
 }

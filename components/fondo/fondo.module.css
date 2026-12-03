@@ -1,0 +1,53 @@
+/* Contenedor: ocupa toda la pantalla, detrás de las ventanas */
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--base); /* se ve mientras carga la foto */
+}
+
+/* La foto del paisaje, un poco más grande que la pantalla para poder desplazarla sin bordes */
+.paisaje {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  /* Tailwind pone max-width: 100% a todas las imágenes: aquí la foto tiene
+     que ser más grande que la pantalla */
+  max-width: none;
+  object-fit: cover;
+  object-position: 60% 70%; /* en móvil se mantienen la cresta de la colina y las montañas */
+  animation: deriva 90s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Desplazamiento lento hacia la izquierda con un ligero zoom: las nubes "viajan" */
+@keyframes deriva {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2.5%, -0.5%, 0) scale(1.04);
+  }
+}
+
+/* Capa muy ligera que empasta el paisaje con la interfaz */
+.capa {
+  position: absolute;
+  inset: 0;
+  background: rgba(230, 225, 215, 0.12);
+  pointer-events: none;
+}
+
+/* Modo oscuro */
+:global([data-tema="oscuro"]) .capa {
+  background: rgba(20, 18, 16, 0.25);
+}
+
+/* Movimiento reducido: todo quieto */
+@media (prefers-reduced-motion: reduce) {
+  .paisaje {
+    animation: none;
+  }
+}

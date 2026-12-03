@@ -1,0 +1,35 @@
+/* Contenedor del avatar-icono: sombra de icono de escritorio XP + brillo glossy encima */
+.marco {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+/* Brillo tipo icono glossy de los 2000 (reflejo arriba a la izquierda) */
+.marco::after {
+  content: "";
+  position: absolute;
+  inset: 8% 22% 48% 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 35% 30%,
+    rgba(255, 255, 255, 0.75),
+    rgba(255, 255, 255, 0) 70%
+  );
+  pointer-events: none;
+}
+
+/* En la barra de tareas (16 px) el brillo y la sombra ensucian: fuera */
+.mini {
+  filter: none;
+}
+.mini::after {
+  display: none;
+}
+
+/* El avatar no debe capturar clics: los recibe el <button> que lo contiene */
+.marco > * {
+  pointer-events: none;
+}

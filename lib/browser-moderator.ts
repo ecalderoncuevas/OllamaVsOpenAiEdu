@@ -44,6 +44,9 @@ function getConnectionError() {
   )
 }
 
+// Ollama responde, pero no tiene el modelo descargado.
+export class ModeloNoEncontrado extends Error {}
+
 // Comprueba la conexión, el permiso y el modelo sin generar ningún texto.
 export async function checkOllama() {
   let response: Response
@@ -65,7 +68,7 @@ export async function checkOllama() {
     : `${OLLAMA_MODEL}:latest`
 
   if (!data?.models?.some(({ name }) => name === model)) {
-    throw new Error(getMissingModelMessage(OLLAMA_MODEL))
+    throw new ModeloNoEncontrado(getMissingModelMessage(OLLAMA_MODEL))
   }
 }
 

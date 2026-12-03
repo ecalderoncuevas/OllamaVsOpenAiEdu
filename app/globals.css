@@ -1,13 +1,12 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:where([data-tema="oscuro"], [data-tema="oscuro"] *));
 
-/* Escritorio Y2K (ventanas XP, Dock y barra de menús de Mac OS X, MSN) con
-   la tarjeta de chat neumórfica en el centro. Ningún componente lleva un
-   color escrito a mano: todo sale de aquí y el modo oscuro solo cambia los
-   valores. Contrastes comprobados (WCAG) sobre --base. */
+/* Escritorio de la época de Windows XP (ventanas, barra de tareas, menú
+   Inicio) con el cuerpo de cada ventana neumórfico y la mesa de debate como
+   protagonista. Ningún componente lleva un color escrito a mano: todo sale de
+   aquí y el modo oscuro solo cambia los valores. Contrastes comprobados
+   (WCAG) sobre --base. */
 :root,
 [data-tema="claro"] {
   color-scheme: light;
@@ -34,29 +33,39 @@
   /* Texto sobre el color de un modelo (etiquetas "Turno activo") */
   --sobre-acento: #ffffff;
 
-  /* Barra de título estilo XP: texto blanco encima */
-  --xp-titulo-1: #2a5bd7; /* 5.9:1 */
-  --xp-titulo-2: #1941a5; /* 9:1 */
-  --xp-cerrar: #b83a22; /* 5.7:1 */
+  /* Ventanas estilo XP */
+  --xp-titulo-1: #2a5bd7; /* activa: blanco encima 5.9:1 */
+  --xp-titulo-2: #1941a5; /* activa: blanco encima 9:1 */
   --xp-titulo-texto: #ffffff;
+  --xp-inactiva-1: #b7c6ee; /* inactiva */
+  --xp-inactiva-2: #9db1e6;
+  --xp-inactiva-texto: #1e2a4a; /* 6.6:1 o más */
+  --xp-marco: #1941a5; /* borde de la ventana activa */
+  --xp-marco-inactivo: #9db1e6;
+  --xp-cerrar: #b83a22; /* ✕ rojo, blanco encima 5.7:1 */
+  --ventana-sombra:
+    0 18px 50px rgb(20 30 60 / 0.35), 0 4px 12px rgb(20 30 60 / 0.2);
+
+  /* Barra de tareas */
+  --tareas-1: #2a5bd7;
+  --tareas-2: #1941a5;
+  --tareas-texto: #ffffff;
+  --tareas-boton-activo: #1636a0; /* blanco encima 10:1 */
+  --inicio-1: #2b8a3e; /* botón Inicio verde */
+  --inicio-2: #1f6e2a; /* blanco encima 6.3:1 */
 
   /* Botón principal (Debatir) */
   --boton-fondo: #2445a3;
   --boton-texto: #ffffff; /* 8.5:1 */
 
-  /* Cristal: barra de menús, Dock y pastillas de los iconos */
-  --cristal: rgb(246 243 237 / 0.62);
-  --cristal-borde: rgb(255 255 255 / 0.55);
-  --cristal-sombra: 0 8px 30px rgb(60 50 35 / 0.18);
-  --cristal-menu: rgb(246 243 237 / 0.94);
+  /* Post-it del rótulo "VS · Ronda" (texto encima: 11:1) */
+  --postit-fondo: #fff4a3;
+  --postit-texto: #3a3100;
 
-  /* Pegatinas Y2K (solo decoración) */
-  --sticker-verde: #4be35f; /* con --sticker-texto: 10:1 */
-  --sticker-magenta: #d61faf;
-  --sticker-azul: #3a6fe0;
-
-  /* Capa sobre el futuro fondo de MidJourney */
-  --capa-fondo: rgb(230 225 215 / 0.55);
+  /* Pastilla de las etiquetas de los iconos sobre el paisaje: blanco encima
+     da más de 4.5:1 incluso sobre una nube blanca */
+  --etiqueta-icono-fondo: rgb(20 30 60 / 0.65);
+  --etiqueta-icono-texto: #ffffff;
 }
 
 [data-tema="oscuro"] {
@@ -81,24 +90,32 @@
 
   --sobre-acento: #1e1b16;
 
-  --xp-titulo-1: #2f4fa0; /* 7.7:1 */
-  --xp-titulo-2: #1e3c8c; /* 10:1 */
-  --xp-cerrar: #b83a22;
+  --xp-titulo-1: #2f4fa0; /* blanco 7.7:1 */
+  --xp-titulo-2: #1e3c8c; /* blanco 10:1 */
   --xp-titulo-texto: #ffffff;
+  --xp-inactiva-1: #3b4466;
+  --xp-inactiva-2: #2e3655;
+  --xp-inactiva-texto: #ece6da; /* 7.6:1 o más */
+  --xp-marco: #1e3c8c;
+  --xp-marco-inactivo: #3b4466;
+  --xp-cerrar: #b83a22;
+  --ventana-sombra: 0 18px 50px rgb(0 0 0 / 0.6), 0 4px 12px rgb(0 0 0 / 0.4);
+
+  --tareas-1: #22356f;
+  --tareas-2: #172654;
+  --tareas-texto: #ffffff;
+  --tareas-boton-activo: #0f1c40;
+  --inicio-1: #2b8a3e;
+  --inicio-2: #1f6e2a;
 
   --boton-fondo: #8fa9f5;
   --boton-texto: #1e1b16; /* 7.5:1 */
 
-  --cristal: rgb(42 39 35 / 0.6);
-  --cristal-borde: rgb(255 255 255 / 0.08);
-  --cristal-sombra: 0 8px 30px rgb(0 0 0 / 0.45);
-  --cristal-menu: rgb(42 39 35 / 0.95);
+  /* Un poco más apagado de noche (texto encima: 9.5:1) */
+  --postit-fondo: #e9dc8a;
 
-  --sticker-verde: #3fc152;
-  --sticker-magenta: #c41c9f;
-  --sticker-azul: #3a6fe0;
-
-  --capa-fondo: rgb(42 39 35 / 0.6);
+  --etiqueta-icono-fondo: rgb(0 0 0 / 0.6);
+  --etiqueta-icono-texto: #ffffff;
 }
 
 /* Comunes a los dos modos */
@@ -113,46 +130,32 @@
     inset 4px 4px 8px var(--sombra-oscura),
     inset -4px -4px 8px var(--sombra-clara);
 
-  --fuente-sistema:
-    -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", sans-serif;
-  --fuente-xp: Tahoma, Verdana, "Segoe UI", sans-serif;
-  --fuente-pixel: var(--font-vt323), monospace;
-  --fuente-mono: var(--font-plex), monospace;
+  /* Toda la página en Departure Mono (app/fonts/DepartureMono-Regular.otf):
+     mensajes, datos, barras de título, barra de tareas, menú e iconos. */
+  --fuente-mono:
+    var(--fuente-departure), ui-monospace, "SF Mono", Consolas, monospace;
+  --fuente-sistema: var(--fuente-mono);
+  --fuente-pixel: var(--fuente-mono);
+  --fuente-xp: var(--fuente-mono);
 
-  /* Texto de las pegatinas: oscuro en los dos modos, sobre verde chillón */
-  --sticker-texto: #1e1b16;
+  --postit-sombra: 0 2px 3px rgb(0 0 0 / 0.18);
+  /* Fila seleccionada del Historial y la Papelera: el azul de XP, igual en
+     los dos modos (blanco encima 5.4:1) */
+  --seleccion-xp: #316ac5;
+  /* Borde de la pegatina "2000": oscuro en los dos modos */
+  --pegatina-borde: #1e1b16;
 
-  /* Iconos "gominola": el mismo color en los dos modos */
-  --icono-azul: #2c5fd4;
-  --icono-azul-claro: #8db2ff;
-  --icono-magenta: #b8178f;
-  --icono-magenta-claro: #ff8fe6;
-  --icono-verde: #14813a;
-  --icono-verde-claro: #7ee69a;
-  --icono-naranja: #c25a0e;
-  --icono-naranja-claro: #ffb870;
-  --icono-gris: #555c66;
-  --icono-gris-claro: #c4cad2;
-  --icono-turquesa: #11707c;
-  --icono-turquesa-claro: #7fdbe4;
+  /* Colores del logo de la app (el cuadradito del botón Inicio) */
+  --icono-azul: #2445a3;
+  --icono-naranja: #9a440d;
+  --icono-verde: #17694a;
+  --icono-amarillo: #e8b10e;
 
-  /* Alto que ocupan la barra de menús y el Dock */
-  --alto-menus: 28px;
-  --alto-dock: 64px;
+  /* Alto de la barra de tareas */
+  --alto-tareas: 40px;
 
-  /* Variables que necesita shadcn */
-  --background: var(--base);
-  --foreground: var(--texto);
+  /* Color por defecto de los bordes (clases border de Tailwind) */
   --border: var(--linea);
-  --input: var(--linea);
-  --ring: var(--deepseek);
-  --radius: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  :root {
-    --alto-dock: 84px;
-  }
 }
 
 @theme inline {
@@ -170,8 +173,6 @@
   --color-acento-bg: var(--acento-bg);
   --color-sobre-acento: var(--sobre-acento);
   --color-xp-titulo-texto: var(--xp-titulo-texto);
-  --color-sticker-verde: var(--sticker-verde);
-  --color-sticker-texto: var(--sticker-texto);
 
   --shadow-relieve: var(--relieve);
   --shadow-relieve-sm: var(--relieve-sm);
@@ -182,12 +183,7 @@
   --font-mono: var(--fuente-mono);
   --font-pixel: var(--fuente-pixel);
 
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-lg: var(--radius);
 }
 
 /* Cada elemento de un modelo toma su color de estas dos variables. */
@@ -224,6 +220,11 @@
       font-size: 16px;
     }
   }
+  /* Departure Mono solo tiene un peso y no tiene cursiva: sin negrita ni
+     cursiva inventadas (se emborronan). Se destaca con el color y el tamaño. */
+  html {
+    font-synthesis: none;
+  }
   :focus-visible {
     outline: 3px solid var(--deepseek);
     outline-offset: 2px;
@@ -232,345 +233,138 @@
 
 @layer components {
   /* ----------------------------------------------------------------------
-     Escritorio: de momento, el color base con una trama de puntos muy suave
-     y una luz difusa. Nada compite con la tarjeta.
+     Escritorio: paisaje detrás (components/fondo), iconos, ventanas y
+     barra de tareas. Nada compite con la mesa de debate.
      ---------------------------------------------------------------------- */
   .escritorio {
-    background-color: var(--base);
-    background-image:
-      radial-gradient(
-        ellipse at 30% 15%,
-        color-mix(in srgb, var(--sombra-clara) 55%, transparent),
-        transparent 60%
-      ),
-      radial-gradient(
-        color-mix(in srgb, var(--texto) 7%, transparent) 1px,
-        transparent 1.5px
-      );
-    background-size:
-      100% 100%,
-      14px 14px;
-    background-attachment: fixed;
-  }
-
-  .cristal {
-    background: var(--cristal);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    backdrop-filter: blur(20px) saturate(160%);
-  }
-
-  /* ----------------------------------------------------------------------
-     Barra de menús (arriba, estilo Mac OS X)
-     ---------------------------------------------------------------------- */
-  .barra-menus {
     position: fixed;
-    inset: 0 0 auto 0;
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: var(--alto-menus);
-    padding: 0 10px;
-    border-bottom: 1px solid var(--cristal-borde);
-    font-size: 13px;
-    line-height: 1;
-    color: var(--texto);
-  }
-  .menu-boton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 5px;
-    white-space: nowrap;
-    transition:
-      background-color 0.12s,
-      color 0.12s;
-  }
-  .menu-boton:hover,
-  .menu-boton[aria-expanded="true"] {
-    background: var(--xp-titulo-1);
-    color: var(--xp-titulo-texto);
-  }
-  .menu-lista {
-    position: absolute;
-    top: 25px;
-    left: 0;
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    min-width: 230px;
-    padding: 5px;
-    border: 1px solid var(--cristal-borde);
-    border-radius: 8px;
-    background: var(--cristal-menu);
-    box-shadow: var(--cristal-sombra);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    backdrop-filter: blur(20px) saturate(160%);
-    animation: aparecer 0.12s ease-out;
-  }
-  .menu-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 32px;
-    padding: 0 10px;
-    border-radius: 5px;
-    text-align: left;
-    font-size: 13px;
-    color: var(--texto);
-  }
-  .menu-item:hover,
-  .menu-item:focus-visible {
-    background: var(--xp-titulo-1);
-    color: var(--xp-titulo-texto);
-    outline: none;
-  }
-  .menu-item[aria-current="page"]::after {
-    content: "✓";
-    margin-left: auto;
-  }
-
-  /* ----------------------------------------------------------------------
-     Dock (abajo, estilo Mac OS X) e iconos "gominola"
-     ---------------------------------------------------------------------- */
-  .dock {
-    position: fixed;
-    bottom: 8px;
-    left: 50%;
-    z-index: 50;
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    padding: 6px 10px;
-    border: 1px solid var(--cristal-borde);
-    border-radius: 18px;
-    box-shadow: var(--cristal-sombra);
-    transform: translateX(-50%);
-  }
-  .dock-item {
-    position: relative;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    transform-origin: bottom center;
-    transition: transform 0.15s ease-out;
-  }
-  .dock-item .icono-y2k {
-    --lado: 40px;
-  }
-  /* Punto bajo la app abierta */
-  .dock-item[aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    bottom: -5px;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--texto);
-    transform: translateX(-50%);
-  }
-  .dock-tooltip {
-    position: absolute;
-    bottom: calc(100% + 12px);
-    left: 50%;
-    padding: 4px 9px;
-    border-radius: 6px;
-    background: var(--texto);
-    color: var(--base);
-    font-size: 12px;
-    line-height: 1.3;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate(-50%, 4px);
-    transition:
-      opacity 0.12s,
-      transform 0.12s;
-  }
-  .dock-separador {
-    align-self: stretch;
-    width: 1px;
-    margin: 4px 2px;
-    background: color-mix(in srgb, var(--texto) 25%, transparent);
-  }
-  @media (min-width: 768px) {
-    .dock {
-      bottom: 10px;
-      gap: 10px;
-    }
-    .dock-item .icono-y2k {
-      --lado: 48px;
-    }
-    .dock-item:hover,
-    .dock-item:focus-visible {
-      transform: translateY(-6px) scale(1.12);
-    }
-    .dock-item:hover .dock-tooltip,
-    .dock-item:focus-visible .dock-tooltip {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-  }
-  /* Al pulsar, el icono rebota como una app que se abre. */
-  .dock-item.rebotando .icono-y2k {
-    animation: rebote-dock 0.6s ease-out;
-  }
-
-  .icono-y2k {
-    --lado: 48px;
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: var(--lado);
-    height: var(--lado);
+    inset: 0;
     overflow: hidden;
-    border-radius: calc(var(--lado) / 4);
-    background: linear-gradient(
-      180deg,
-      var(--color-icono-claro),
-      var(--color-icono)
-    );
-    box-shadow:
-      inset 0 -2px 4px rgb(0 0 0 / 0.25),
-      0 2px 6px rgb(0 0 0 / 0.2);
-    color: #fff;
-  }
-  /* Reflejo superior tipo Aqua */
-  .icono-y2k::before {
-    content: "";
-    position: absolute;
-    inset: 2px 4px 50% 4px;
-    border-radius: 10px 10px 50% 50% / 10px 10px 30% 30%;
-    background: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.75),
-      rgb(255 255 255 / 0)
-    );
-  }
-  .icono-y2k svg {
-    position: relative;
-    width: 58%;
-    height: 58%;
-    shape-rendering: crispEdges;
-    filter: drop-shadow(0 1px 0 rgb(0 0 0 / 0.35));
-  }
-  .gominola-azul {
-    --color-icono: var(--icono-azul);
-    --color-icono-claro: var(--icono-azul-claro);
-  }
-  .gominola-magenta {
-    --color-icono: var(--icono-magenta);
-    --color-icono-claro: var(--icono-magenta-claro);
-  }
-  .gominola-verde {
-    --color-icono: var(--icono-verde);
-    --color-icono-claro: var(--icono-verde-claro);
-  }
-  .gominola-naranja {
-    --color-icono: var(--icono-naranja);
-    --color-icono-claro: var(--icono-naranja-claro);
-  }
-  .gominola-gris {
-    --color-icono: var(--icono-gris);
-    --color-icono-claro: var(--icono-gris-claro);
-  }
-  .gominola-turquesa {
-    --color-icono: var(--icono-turquesa);
-    --color-icono-claro: var(--icono-turquesa-claro);
+    background: var(--base);
   }
 
-  /* Iconos del escritorio, a la derecha como en Mac */
-  .icono-escritorio {
+  /* Zona libre para las ventanas: toda la pantalla menos la barra de tareas.
+     No captura clics: así se pueden usar los iconos que quedan detrás. */
+  .zona-ventanas {
+    position: absolute;
+    inset: 0 0 var(--alto-tareas) 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  /* ----------------------------------------------------------------------
+     Ventanas: barra de título y marco XP, cuerpo neumórfico
+     ---------------------------------------------------------------------- */
+  .ventana {
+    position: absolute;
+    top: 0;
+    left: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    width: 88px;
-    padding: 6px 2px;
-    border-radius: 8px;
-    transition: background-color 0.12s;
-  }
-  .icono-escritorio .icono-y2k {
-    transition: transform 0.15s ease-out;
-  }
-  .icono-escritorio:hover .icono-y2k {
-    transform: translateY(-2px) scale(1.06);
-  }
-  .icono-escritorio:active .icono-y2k {
-    transform: scale(0.95);
-  }
-  .etiqueta-escritorio {
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    line-height: 1.25;
+    min-width: 0;
+    background: var(--base);
     color: var(--texto);
+    border: 3px solid var(--xp-marco-inactivo);
+    border-radius: 10px 10px 6px 6px;
+    box-shadow: var(--ventana-sombra);
+    overflow: hidden;
+    pointer-events: auto;
+    animation: abrir-ventana 0.14s ease-out;
   }
-  .icono-escritorio:hover .etiqueta-escritorio,
-  .icono-escritorio:focus-visible .etiqueta-escritorio {
-    background: var(--xp-titulo-1);
+  .ventana:focus-visible {
+    outline-offset: -3px;
+  }
+  .ventana--activa {
+    border-color: var(--xp-marco);
+  }
+  .ventana--maximizada {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-width: 0;
+    border-radius: 0;
+  }
+
+  .ventana__titulo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 4px 0 8px;
+    background: linear-gradient(
+      180deg,
+      var(--xp-inactiva-1),
+      var(--xp-inactiva-2)
+    );
+    color: var(--xp-inactiva-texto);
+    font: 700 14px/1 var(--fuente-xp);
+    user-select: none;
+    touch-action: none;
+  }
+  .ventana--activa .ventana__titulo {
+    background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
     color: var(--xp-titulo-texto);
   }
-
-  /* ----------------------------------------------------------------------
-     Pegatinas Y2K (como mucho 4 y nunca encima de la tarjeta)
-     ---------------------------------------------------------------------- */
-  .pegatina-verde {
-    display: inline-block;
-    padding: 2px 10px 1px;
-    background: var(--sticker-verde);
-    color: var(--sticker-texto);
-    font-family: var(--fuente-pixel);
-    font-size: 18px;
-    line-height: 1.1;
+  .ventana__titulo h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
     white-space: nowrap;
-    transform: rotate(-2deg);
-    box-shadow: 2px 2px 0
-      color-mix(in srgb, var(--sticker-texto) 25%, transparent);
-  }
-  .pegatina-2000 {
-    font-family: var(--fuente-pixel);
-    font-size: 64px;
-    line-height: 1;
-    color: #fff;
-    -webkit-text-stroke: 2px var(--sticker-texto);
-    paint-order: stroke fill;
-    transform: rotate(-4deg);
   }
 
-  /* ----------------------------------------------------------------------
-     Ventanas: barra de título XP y cuerpo neumórfico
-     ---------------------------------------------------------------------- */
-  .tarjeta {
+  .ventana__botones {
+    display: flex;
+    gap: 2px;
+  }
+  .ventana__botones button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgb(255 255 255 / 0.7);
+    border-radius: 4px;
+    background: linear-gradient(180deg, #5c86ea, #2a5bd7);
+    color: #fff;
+    font: 700 12px/1 var(--fuente-xp);
+    transition: filter 0.12s;
+  }
+  .ventana:not(.ventana--activa) .ventana__botones button {
+    filter: saturate(0.5) brightness(1.1);
+  }
+  .ventana__botones button:hover {
+    filter: brightness(1.15);
+  }
+  .ventana__botones button:active {
+    filter: brightness(0.9);
+  }
+  .ventana__botones .cerrar {
+    background: linear-gradient(180deg, #e0644b, var(--xp-cerrar));
+  }
+
+  .ventana__cuerpo {
+    flex: 1;
+    min-height: 0;
+    padding: 12px;
+    overflow: auto;
     background: var(--base);
-    box-shadow: var(--relieve);
-    border-radius: 12px;
-    /* "clip" y no "hidden": así siguen funcionando las piezas sticky */
-    overflow: clip;
   }
-  @media (min-width: 768px) {
-    .tarjeta {
-      border-radius: 10px 10px 16px 16px;
-    }
-  }
+
+  /* Barra de título XP de los avisos internos y del diálogo de la Papelera */
   .barra-xp {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 34px;
-    padding: 0 8px 0 12px;
+    min-height: 32px;
+    padding: 0 6px 0 10px;
     background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
     color: var(--xp-titulo-texto);
     font: 700 14px/1.2 var(--fuente-xp);
-  }
-  @media (min-width: 768px) {
-    .barra-xp {
-      font-size: 15px;
-    }
   }
   .boton-ventana {
     display: grid;
@@ -579,84 +373,335 @@
     height: 22px;
     border: 1px solid rgb(255 255 255 / 0.6);
     border-radius: 4px;
-    background: linear-gradient(
-      180deg,
-      rgb(255 255 255 / 0.3),
-      rgb(255 255 255 / 0.06)
-    );
+    background: linear-gradient(180deg, #5c86ea, #2a5bd7);
     color: var(--xp-titulo-texto);
     font: 700 12px/1 var(--fuente-xp);
   }
   .boton-ventana-cerrar {
-    background: var(--xp-cerrar);
+    background: linear-gradient(180deg, #e0644b, var(--xp-cerrar));
   }
-  /* Los ✕ de los cuadros de diálogo sí cierran: se iluminan al pasar. */
   button.boton-ventana {
-    cursor: pointer;
-    transition:
-      filter 0.12s,
-      transform 0.12s;
   }
   button.boton-ventana:hover {
-    filter: brightness(1.18);
-  }
-  button.boton-ventana:active {
-    transform: scale(0.92);
+    filter: brightness(1.15);
   }
 
-  /* Botón dentro de la barra de título ("Salir del modo prueba") */
-  .boton-xp {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 26px;
-    padding: 0 10px;
-    border: 1px solid rgb(255 255 255 / 0.6);
-    border-radius: 5px;
-    background: var(--base);
-    color: var(--texto);
-    font: 700 12px/1 var(--fuente-xp);
-    white-space: nowrap;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-    transition:
-      transform 0.12s,
-      box-shadow 0.12s;
-  }
-  .boton-xp:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 6px rgb(0 0 0 / 0.3);
-  }
-  .boton-xp:active {
-    transform: translateY(0);
-    box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.3);
-  }
-
-  /* Ventana de aviso (pregunta, bienvenida y conclusión), inspirada en el
-     "Important Notice" de Windows 98. */
+  /* Ventana de aviso (pregunta y conclusión) */
   .aviso {
     overflow: clip;
     border-radius: 10px 10px 12px 12px;
     background: var(--base);
-    box-shadow: var(--relieve-sm);
+    box-shadow: var(--relieve);
   }
   .aviso-titulo {
     min-height: 30px;
-    padding: 0 6px 0 10px;
     font-size: 13px;
   }
 
-  /* Cuadros de diálogo nativos con aspecto de ventana */
+  /* Cuadro de diálogo nativo con aspecto de ventana (Papelera) */
   .ventana-dialogo {
     margin: auto;
-    width: min(92vw, 640px);
+    width: min(92vw, 440px);
     padding: 0;
-    border-radius: 10px 10px 16px 16px;
+    border: 3px solid var(--xp-marco);
+    border-radius: 10px 10px 6px 6px;
     background: var(--base);
     color: var(--texto);
-    box-shadow: var(--relieve);
+    box-shadow: var(--ventana-sombra);
   }
   .ventana-dialogo[open] {
     animation: aparecer 0.16s ease-out;
+  }
+
+  /* ----------------------------------------------------------------------
+     Barra de tareas, botón Inicio y bandeja
+     ---------------------------------------------------------------------- */
+  .barra-tareas {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 100000;
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    height: var(--alto-tareas);
+    background: linear-gradient(180deg, var(--tareas-1), var(--tareas-2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+    color: var(--tareas-texto);
+    font: 13px/1 var(--fuente-xp);
+  }
+
+  .boton-inicio {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    padding: 0 22px 0 12px;
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(180deg, var(--inicio-1), var(--inicio-2));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset -2px 0 3px rgb(0 0 0 / 0.25),
+      2px 0 4px rgb(0 0 0 / 0.25);
+    color: #fff;
+    font: italic 700 18px/1 var(--fuente-xp);
+    text-shadow: 1px 1px 1px rgb(0 0 0 / 0.35);
+  }
+  .boton-inicio:hover {
+    filter: brightness(1.1);
+  }
+  .boton-inicio[aria-expanded="true"] {
+    filter: brightness(0.9);
+    box-shadow: inset 2px 2px 4px rgb(0 0 0 / 0.4);
+  }
+
+  .tareas {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 0 2px;
+  }
+  .tarea {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 180px;
+    max-width: 100%;
+    height: 30px;
+    padding: 0 10px;
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 4px;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.18),
+      rgb(255 255 255 / 0.04)
+    );
+    color: var(--tareas-texto);
+  }
+  .tarea:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+  /* La ventana activa tiene su botón hundido */
+  .tarea[aria-pressed="true"] {
+    border-color: rgb(0 0 0 / 0.3);
+    background: var(--tareas-boton-activo);
+    box-shadow: inset 2px 2px 4px rgb(0 0 0 / 0.45);
+  }
+
+  .bandeja {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px 0 8px;
+    border-left: 1px solid rgb(0 0 0 / 0.3);
+    background: rgb(255 255 255 / 0.12);
+    box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.2);
+  }
+  .bandeja__boton {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 4px;
+    justify-content: center;
+  }
+  .bandeja__boton:hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+  .barra-tareas :focus-visible {
+    outline-color: #fff;
+    outline-offset: -3px;
+  }
+
+  /* Menú Inicio: sube desde el botón */
+  .menu-inicio {
+    position: absolute;
+    bottom: calc(100% + 2px);
+    left: 0;
+    width: min(340px, 100vw - 8px);
+    overflow: hidden;
+    border: 3px solid var(--xp-marco);
+    border-radius: 10px 10px 0 0;
+    background: var(--base);
+    color: var(--texto);
+    box-shadow: var(--ventana-sombra);
+    animation: aparecer 0.12s ease-out;
+  }
+  .menu-inicio__cabecera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
+    color: var(--xp-titulo-texto);
+    font: 700 15px/1.2 var(--fuente-xp);
+  }
+  .menu-inicio__lista {
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+  }
+  .menu-inicio__opcion {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-align: left;
+    font: 14px/1.2 var(--fuente-xp);
+  }
+  .menu-inicio__opcion:hover,
+  .menu-inicio__opcion:focus-visible {
+    background: var(--xp-titulo-1);
+    color: var(--xp-titulo-texto);
+    outline: none;
+  }
+  .menu-inicio__opcion--pie {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .menu-inicio__opcion[aria-disabled] {
+    opacity: 0.5;
+  }
+  /* Casilla de "Cursor clásico" y "Rastro del puntero" */
+  .menu-inicio__casilla {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: var(--base);
+    box-shadow: var(--hundido);
+    color: var(--deepseek);
+    font-weight: 700;
+  }
+  .menu-inicio__separador {
+    height: 1px;
+    margin: 6px 4px;
+    background: var(--linea);
+  }
+
+  /* ----------------------------------------------------------------------
+     Iconos del escritorio (a la izquierda, como en Windows)
+     ---------------------------------------------------------------------- */
+  .iconos-escritorio {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 5;
+  }
+  .iconos-escritorio ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  /* La Papelera, sola en la esquina inferior derecha, encima de la barra de
+     tareas (en pantalla estrecha sigue en la rejilla) */
+  .escritorio:not(.escritorio--movil) .icono-papelera {
+    position: fixed;
+    right: 16px;
+    bottom: calc(var(--alto-tareas) + 16px);
+  }
+  .icono-escritorio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 92px;
+    padding: 4px 2px;
+    border-radius: 6px;
+  }
+  .icono-escritorio__dibujo {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+  }
+  .etiqueta-escritorio {
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--etiqueta-icono-fondo);
+    color: var(--etiqueta-icono-texto);
+    font: 12px/1.25 var(--fuente-xp);
+    text-align: center;
+  }
+  .icono-escritorio[aria-pressed="true"] .etiqueta-escritorio {
+    background: var(--xp-titulo-1);
+  }
+  /* Seleccionado: la pastilla se vuelve azul y el icono se oscurece un poco */
+  .icono-escritorio[aria-pressed="true"] .icono-escritorio__dibujo {
+    filter: brightness(0.85);
+  }
+  .icono-escritorio:focus-visible {
+    outline-color: #fff;
+  }
+
+  /* ----------------------------------------------------------------------
+     Pegatina Y2K del escritorio, siempre detrás de las ventanas
+     ---------------------------------------------------------------------- */
+  .pegatinas {
+    pointer-events: none;
+  }
+  .pegatina-2000 {
+    position: absolute;
+    /* Encima de la Papelera */
+    right: 22px;
+    bottom: calc(var(--alto-tareas) + 112px);
+    z-index: 2;
+    /* Departure Mono va en una rejilla de 11 px: a 44 px se ve nítida */
+    font-family: var(--fuente-pixel);
+    font-size: 44px;
+    line-height: 1;
+    color: #fff;
+    -webkit-text-stroke: 2px var(--pegatina-borde);
+    paint-order: stroke fill;
+    rotate: -4deg;
+  }
+  /* Post-it amarillo pálido: "VS · Ronda 1/2", "Conclusión" o "MODO
+     PRUEBA". Departure Mono a 22 px (su rejilla es de 11 px: nítida). */
+  .postit {
+    display: inline-block;
+    padding: 4px 12px 5px;
+    background: var(--postit-fondo);
+    color: var(--postit-texto);
+    font-family: var(--fuente-mono);
+    font-size: 22px;
+    line-height: 1;
+    white-space: nowrap;
+    transform: rotate(-2deg);
+    box-shadow: var(--postit-sombra);
+    /* Esquina inferior derecha un poco levantada */
+    border-radius: 1px 1px 6px 1px;
+  }
+
+  /* ----------------------------------------------------------------------
+     Pantalla estrecha: una app a pantalla completa cada vez
+     ---------------------------------------------------------------------- */
+  .escritorio--movil .pegatinas {
+    display: none;
+  }
+  .escritorio--movil .iconos-escritorio {
+    inset: 24px 16px auto 16px;
+  }
+  .escritorio--movil .iconos-escritorio ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 8px;
+    justify-items: center;
+  }
+  .escritorio--movil .tarea {
+    width: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+  .escritorio--movil .boton-inicio {
+    padding: 0 16px 0 12px;
   }
 
   /* ----------------------------------------------------------------------
@@ -668,24 +713,18 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    padding: 0 12px;
+    padding: 0 14px;
     border-radius: 12px;
     background: var(--base);
     color: var(--texto);
     font-weight: 500;
     white-space: nowrap;
     box-shadow: var(--relieve-sm);
-    cursor: pointer;
     user-select: none;
     transition:
       transform 0.15s ease-out,
       box-shadow 0.15s ease-out,
       color 0.15s;
-  }
-  @media (min-width: 768px) {
-    .boton {
-      padding: 0 16px;
-    }
   }
   .boton:hover:not(:disabled) {
     color: var(--deepseek);
@@ -697,12 +736,11 @@
     transform: translateY(0) scale(0.98);
   }
   .boton:disabled {
-    cursor: not-allowed;
     opacity: 0.5;
     box-shadow: none;
   }
 
-  /* Debatir: color sólido con brillo Aqua; se ilumina y se hunde. */
+  /* Debatir: color sólido con brillo; se ilumina y se hunde. */
   .boton-principal {
     position: relative;
     isolation: isolate;
@@ -740,28 +778,103 @@
     box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.4);
   }
 
-  /* Selectores de personalidad */
-  .selector {
+  /* ----------------------------------------------------------------------
+     Desplegables de personalidad: combo XP + neumorfismo + color del modelo
+     ---------------------------------------------------------------------- */
+  .combo {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .combo__etiqueta {
+    padding-left: 4px;
+    color: var(--acento);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .combo__campo {
     display: flex;
     align-items: center;
-    gap: 8px;
-    min-width: 0;
-    min-height: 48px;
-    padding: 0 12px;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 8px 0 12px;
     border-radius: 12px;
     background: var(--base);
-    box-shadow: var(--relieve-sm);
-    transition:
-      box-shadow 0.15s,
-      transform 0.15s;
-  }
-  .selector:has(select:not(:disabled)):hover {
-    box-shadow:
-      0 0 0 2px var(--acento),
-      var(--relieve-hover);
-  }
-  .selector:focus-within {
     box-shadow: var(--hundido);
+    color: var(--texto);
+    font-size: 15px;
+    text-align: left;
+  }
+  .combo__campo:hover:not([aria-disabled]) {
+    box-shadow:
+      var(--hundido),
+      0 0 0 2px var(--acento);
+  }
+  .combo__campo[aria-disabled] {
+    opacity: 0.6;
+  }
+  .combo__color {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 3px;
+    background: var(--acento);
+  }
+  /* Botón ▼ estilo XP */
+  .combo__flecha {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    border-radius: 4px;
+    background: linear-gradient(180deg, #5c86ea, #2a5bd7);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+    color: #fff;
+    font-size: 10px;
+  }
+  .combo__lista {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    left: 0;
+    z-index: 40;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 2px solid var(--acento);
+    border-radius: 10px;
+    background: var(--base);
+    box-shadow: var(--relieve), var(--ventana-sombra);
+  }
+  .combo__lista--arriba {
+    top: auto;
+    bottom: calc(100% - 18px);
+  }
+  .combo__opcion {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 8px 8px 8px 6px;
+    border-left: 4px solid transparent;
+    border-radius: 6px;
+  }
+  .combo__opcion + .combo__opcion {
+    margin-top: 2px;
+  }
+  .combo__opcion[data-resaltada] {
+    border-left-color: var(--acento);
+    background: var(--acento-bg);
+  }
+  .combo__check {
+    width: 16px;
+    flex-shrink: 0;
+    color: var(--acento);
+    font-weight: 700;
   }
 
   /* Campo de la pregunta */
@@ -783,7 +896,7 @@
       0 0 0 2px color-mix(in srgb, var(--deepseek) 35%, transparent);
   }
 
-  /* Enlaces de la barra de estado */
+  /* Enlaces de la línea de estado */
   .enlace {
     min-height: 32px;
     text-decoration: underline;
@@ -795,20 +908,46 @@
     text-decoration-thickness: 2px;
   }
 
+  /* Botón secundario discreto ("+ Nuevo debate" de la mesa): texto pequeño,
+     sin relieve; solo se marca al pasar por encima. */
+  .boton-sutil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 36px; /* que el "+" solo (pantalla estrecha) se pueda tocar */
+    min-height: 36px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: var(--texto-suave); /* 5.6:1 */
+    font-family: var(--fuente-mono);
+    font-size: 11px;
+    white-space: nowrap;
+    transition:
+      color 0.12s,
+      box-shadow 0.12s;
+  }
+  .boton-sutil:hover {
+    color: var(--deepseek);
+    box-shadow: var(--relieve-sm);
+  }
+  .boton-sutil:active {
+    box-shadow: var(--hundido);
+  }
+
   /* ----------------------------------------------------------------------
      Conversación
      ---------------------------------------------------------------------- */
-  /* Zona de mensajes hundida con la trama de puntos (halftone) */
+  /* Zona de mensajes hundida con la trama de puntos (halftone) al 6% */
   .trama {
     background-image: radial-gradient(
-      color-mix(in srgb, var(--texto) 9%, transparent) 1px,
+      color-mix(in srgb, var(--texto) 6%, transparent) 1px,
       transparent 1.4px
     );
     background-size: 10px 10px;
   }
 
   .burbuja {
-    cursor: pointer;
     border-radius: 12px;
     background: var(--acento-bg);
     box-shadow: var(--relieve-sm);
@@ -822,14 +961,16 @@
       var(--relieve-hover);
   }
   /* Turno activo: borde completo de 2px en el color del modelo */
-  [aria-current] > .burbuja,
-  .burbuja[aria-current] {
+  [aria-current] > .burbuja {
     box-shadow:
       0 0 0 2px var(--acento),
       var(--relieve-sm);
   }
 
-  /* Marcos de avatar al estilo "display picture" de MSN */
+  /* Marcos de avatar al estilo "display picture" de MSN. En una ventana
+     estrecha, fila de tres marcos de 64px; en una ancha, columna a la
+     derecha. Depende del ancho de la ventana (container query), no de la
+     pantalla: también cambia al mover o redimensionar la ventana. */
   .marcos {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -867,14 +1008,19 @@
     align-items: center;
     gap: 3px;
   }
-  @media (min-width: 768px) {
+  @container (min-width: 760px) {
     .marcos {
       grid-template-columns: 1fr;
       gap: 14px;
     }
-    /* Pantallas bajas: avatar a la izquierda y datos a la derecha */
+    /* El avatar crece con el alto de la ventana, hasta 88px: así queda sitio
+       para el nombre y el rol */
     .marco {
-      --face-size: clamp(44px, calc((100dvh - 500px) / 4), 72px);
+      --face-size: clamp(
+        44px,
+        calc((var(--alto-ventana, 800px) - 470px) / 3.6),
+        88px
+      );
       flex-direction: row;
       gap: 10px;
       padding: 10px;
@@ -885,17 +1031,6 @@
     }
     .marco-datos {
       align-items: flex-start;
-    }
-  }
-  /* Pantallas altas: recuadro de MSN con el avatar grande y el nombre debajo */
-  @media (min-width: 768px) and (min-height: 1010px) {
-    .marco {
-      --face-size: clamp(64px, calc((100dvh - 820px) / 3), 120px);
-      flex-direction: column;
-      text-align: center;
-    }
-    .marco-datos {
-      align-items: center;
     }
   }
 
@@ -932,27 +1067,20 @@
   }
 }
 
-@keyframes rebote-dock {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  30% {
-    transform: translateY(-16px);
-  }
-  55% {
-    transform: translateY(0);
-  }
-  75% {
-    transform: translateY(-6px);
+/* Con "scale" y no "transform": el transform lleva la posición de la ventana */
+@keyframes abrir-ventana {
+  from {
+    opacity: 0;
+    scale: 0.97;
   }
 }
 
 dialog::backdrop {
   background: rgb(20 18 15 / 0.4);
-  backdrop-filter: blur(2px);
 }
 
+/* Sin animaciones al abrir, minimizar o maximizar: las ventanas aparecen y
+   desaparecen directamente. Arrastrar sigue funcionando. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -961,12 +1089,7 @@ dialog::backdrop {
     transition: none !important;
     scroll-behavior: auto !important;
   }
-  /* Dock e iconos sin movimiento al pasar el ratón */
-  .dock-item:hover,
-  .dock-item:focus-visible,
-  .icono-escritorio:hover .icono-y2k,
-  .boton:hover:not(:disabled),
-  .boton-xp:hover {
+  .boton:hover:not(:disabled) {
     transform: none !important;
   }
 }

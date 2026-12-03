@@ -1,0 +1,330 @@
+/* Ventanas Historial y Papelera: estilo Explorador de Windows XP sobre el cuerpo neumórfico */
+
+.explorador {
+  position: relative;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--fuente-sistema);
+  color: var(--texto);
+}
+
+/* ---------- Panel de tareas (izquierda) ---------- */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  /* Espacio para la sombra del relieve */
+  padding: 4px;
+  margin: -4px;
+}
+
+.panelCaja {
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--base);
+  box-shadow: var(--relieve-sm);
+}
+
+.panelTitulo {
+  margin: 0;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
+  color: var(--xp-titulo-texto);
+  font: 12px var(--fuente-xp);
+}
+
+.panelAccion {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--deepseek);
+  text-align: left;
+  font-family: var(--fuente-sistema);
+  font-size: 13px;
+}
+
+.panelAccion:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.panelAccion:disabled {
+  color: var(--texto-suave);
+  opacity: 0.6;
+}
+
+.panelAccion:focus-visible {
+  outline-offset: -3px;
+}
+
+.panelTexto {
+  margin: 0;
+  padding: 8px 10px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--texto-suave);
+}
+
+/* ---------- Zona principal ---------- */
+.principal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.buscador {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.buscadorEtiqueta {
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--base);
+  color: var(--texto);
+  box-shadow: var(--hundido);
+  font-family: var(--fuente-sistema);
+  font-size: 14px;
+}
+
+/* ---------- Tabla (vista Detalles) ---------- */
+.tablaCaja {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--base);
+  box-shadow: var(--hundido);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+
+.tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 8px;
+  text-align: left;
+  font: 12px var(--fuente-xp);
+  color: var(--texto);
+  background: linear-gradient(180deg, var(--base), var(--sombra-oscura));
+  border-right: 1px solid var(--sombra-oscura);
+  border-bottom: 1px solid var(--sombra-oscura);
+}
+
+.tabla td {
+  padding: 7px 8px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--sombra-oscura) 50%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tabla tbody tr {
+  cursor: default;
+}
+
+.tabla tbody tr:hover {
+  background: var(--deepseek-bg);
+}
+
+.tabla tbody tr:focus-visible {
+  outline: 2px dotted var(--texto); /* el rectángulo punteado de foco de XP */
+  outline-offset: -3px;
+}
+
+/* Fila seleccionada: el azul de selección de XP */
+.filaSeleccionada,
+.filaSeleccionada:hover {
+  background: var(--seleccion-xp) !important;
+}
+.filaSeleccionada td {
+  color: #ffffff !important;
+}
+.filaSeleccionada:focus-visible {
+  outline-color: #ffffff !important;
+}
+
+.colFecha {
+  width: 104px;
+}
+.colPersonalidad {
+  width: 132px;
+}
+.colNumero {
+  width: 64px;
+  text-align: right;
+}
+
+.celdaMono {
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+}
+
+/* Departure Mono no tiene negrita: la pregunta destaca por su color */
+.celdaPregunta {
+  color: var(--texto);
+}
+.celdaOpenAI {
+  color: var(--openai);
+}
+.celdaMistral {
+  color: var(--mistral);
+}
+
+/* ---------- Estado vacío y barra de estado ---------- */
+.vacio {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  border-radius: 8px;
+  background: var(--base);
+  box-shadow: var(--hundido);
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.estado {
+  margin: 0;
+  padding: 4px 8px;
+  border-top: 1px solid var(--sombra-oscura);
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+/* ---------- Confirmación XP ---------- */
+.velo {
+  position: absolute;
+  inset: -12px; /* tapa también el relleno de la ventana */
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  background: rgb(20 20 30 / 0.25);
+}
+
+.confirmacion {
+  width: min(360px, 92%);
+  border: 3px solid var(--xp-marco);
+  border-radius: 8px 8px 4px 4px;
+  overflow: hidden;
+  background: var(--base);
+  box-shadow: var(--ventana-sombra);
+}
+
+.confirmacionTitulo {
+  padding: 6px 10px;
+  background: linear-gradient(180deg, var(--xp-titulo-1), var(--xp-titulo-2));
+  color: var(--xp-titulo-texto);
+  font: 13px var(--fuente-xp);
+}
+
+.confirmacionCuerpo {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 14px 6px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.confirmacionCuerpo p {
+  margin: 0;
+}
+
+.confirmacionIcono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e8b10e;
+  color: #1e1b16;
+  font: 15px var(--fuente-xp);
+}
+
+.confirmacionBotones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+
+.botonXP {
+  min-width: 76px;
+  height: 30px;
+  border: 1px solid var(--xp-titulo-2);
+  border-radius: 4px;
+  background: var(--base);
+  color: var(--texto);
+  box-shadow: var(--relieve-sm);
+  font: 13px var(--fuente-xp);
+}
+
+.botonXP:active {
+  box-shadow: var(--hundido);
+}
+
+/* ---------- Ventana estrecha (depende del ancho de la ventana, no de la pantalla) ---------- */
+@container (max-width: 560px) {
+  .explorador {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .panel {
+    flex-direction: row;
+    overflow: visible;
+  }
+  .panelCaja:not(:first-child) {
+    display: none;
+  }
+  .panelCaja:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .panelTitulo {
+    width: 100%;
+  }
+  .panelAccion {
+    width: auto;
+    min-height: 44px;
+  }
+  .colOcultable {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabla tbody tr {
+    transition: none;
+  }
+}

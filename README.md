@@ -61,7 +61,7 @@ Si has descargado este proyecto y tienes Node.js, puedes sustituir el paso 2 por
 
 ### Sin Ollama
 
-OpenAI y Mistral debaten con normalidad. Después, la web conserva sus turnos, avisa de que no puede conectar con Ollama y permite reintentar la síntesis.
+OpenAI y Mistral debaten con normalidad. Después, la web conserva sus turnos (también en el Historial), avisa de que no puede conectar con Ollama y permite reintentar la síntesis. Además, un bocadillo amarillo junto al indicador de Ollama de la barra de tareas avisa a los 2 s de abrir la web y cada vez que falla una comprobación; al pulsarlo se abre «Comprobar Ollama».
 
 ## Cómo funciona
 
@@ -94,41 +94,87 @@ Cada modelo tiene un avatar [BoopFace](https://github.com/CX-ArtLab/BoopFace) co
 
 - **La expresión la elige el modelo.** Los prompts piden `{"texto": "...", "expresion": "..."}` con uno de los 28 valores de `lib/expresiones.ts`. OpenAI y DeepSeek reciben además un esquema JSON con la lista; Mistral, el modo JSON.
 - **El servidor la valida.** Si `expresion` falta o no está en el catálogo, se usa `idle` y el texto se conserva. Si el JSON está roto, la respuesta entera es el texto.
-- **El navegador la reproduce.** Al mostrar un turno (con los botones, con las flechas ← → o al hacer clic en una burbuja) se ejecuta `avatar.play(turno.expresion)` en el avatar de ese modelo. Al retroceder se vuelve a reproducir.
-- **Sin animación también se sabe quién habla.** El marco del avatar y la burbuja activa llevan borde y la etiqueta «Turno activo», y el nombre del modelo siempre va escrito. Con «reducir movimiento», los avatares usan `motion="reduce"`.
+- **El navegador la reproduce.** Aunque el debate llega entero, los turnos salen uno a uno como en una conversación (`hooks/useReproduccionDebate.ts`): «OpenAI está escribiendo…», el texto palabra a palabra, una pausa y el siguiente. Justo cuando aparece cada turno se ejecuta `avatar.play(turno.expresion)` en el avatar de ese modelo, y también al volver a él con «Anterior», las flechas ← → o un clic en su burbuja.
+- **Siguiente y Anterior.** «Siguiente» (o →, o un clic en el texto) primero termina el texto que se está escribiendo y después pasa al turno siguiente sin esperar. Mientras se leen turnos anteriores, el avance automático se pausa; se reanuda al volver al último. Con la ventana cerrada o minimizada, el debate espera. En una ventana muy estrecha, «Anterior» y «Siguiente» se quedan en ◀ ▶ (los lectores de pantalla siguen oyendo el nombre).
+- **Sin animación también se sabe quién habla.** El marco del avatar y la burbuja activa llevan borde y la etiqueta «Turno activo», y el nombre del modelo siempre va escrito. Con «reducir movimiento», los avatares usan `motion="reduce"`, no hay «escribiendo…» ni texto animado y no se avanza solo: se pasa de turno con «Siguiente».
+- **Lectores de pantalla.** Cada turno se anuncia una vez y entero: la parte animada va con `aria-hidden` y el texto completo, oculto a la vista.
 
 ### Modo prueba
 
-[`/prueba`](http://localhost:3000/prueba) carga un debate de ejemplo con un turno por cada una de las 28 expresiones, repartidos entre los tres avatares, más un turno con la expresión inválida `"feliz"` (se queda en reposo sin perder el texto) y una conclusión de ejemplo. Usa el mismo componente, la misma navegación y la misma función de reproducción que un debate real, y no necesita claves ni Ollama. Se entra desde el Dock, el menú «Expresiones» y el botón de la bienvenida.
+[`/?app=prueba`](http://localhost:3000/?app=prueba) abre el escritorio con la ventana «Modo prueba · 28» delante (la dirección antigua `/prueba` redirige ahí). Es otra copia del mismo componente del debate, con un turno por cada una de las 28 expresiones, repartidos entre los tres avatares, más un turno con la expresión inválida `"feliz"` (se queda en reposo sin perder el texto) y una conclusión de ejemplo. Se ven todos los turnos completos desde el principio, sin «escribiendo…» ni texto animado, con el primero activo. Usa la misma navegación y la misma función de reproducción que un debate real (cada avatar hace su expresión al mostrar su turno), y no necesita claves ni Ollama. Se abre desde el icono del escritorio, el menú Inicio, la ventana Expresiones y el botón de la Bienvenida.
+
+### Historial y Papelera
+
+- **Historial** (estilo Explorador de XP, vista Detalles): cada debate terminado se guarda **en este navegador** (`localStorage`), como máximo 30. Se guarda en cuanto terminan OpenAI y Mistral; si la conclusión de DeepSeek llega después (con el Ollama del equipo), se le añade. Si falla OpenAI o Mistral, no se guarda, y el modo prueba nunca se guarda.
+- **Buscar** por pregunta o personalidad, sin importar tildes ni mayúsculas. Teclado: ↑ ↓ para moverse, Intro abre y Supr lo manda a la Papelera.
+- **Abrir un debate guardado** (doble clic o Intro) lo muestra en la mesa en **modo lectura**, aunque su ventana estuviera cerrada: todos los turnos completos, sin animación, el primero activo con su expresión, el post-it «HISTORIAL · fecha» y las personalidades de ese debate bloqueadas. Al escribir una pregunta nueva, o con «Nuevo debate», se sale del modo lectura.
+- **Papelera:** lo que se elimina del Historial va aquí (máximo 30). Se puede restaurar (doble clic o Intro), eliminar definitivamente (Supr) o vaciarla, siempre con una confirmación XP que empieza en «No».
 
 ### Diseño
 
-Un escritorio de principios de los 2000 con la tarjeta de chat neumórfica en el centro:
+Un escritorio de la época de Windows XP en el que cada parte de la app es una ventana. La mesa de debate es la principal: la más grande, centrada y delante.
 
-- **Barra de menús de cristal** arriba (Archivo, Debate, Expresiones, Ayuda), con el interruptor de modo claro/oscuro, el estado de Ollama y la hora.
-- **Dock** abajo con iconos pixelados propios en cuadrados «gominola». Al pasar el ratón crecen y muestran su nombre, y al pulsarlos rebotan. Iconos de escritorio a la derecha en pantallas anchas.
-- **Ventanas con barra de título azul estilo XP** para la tarjeta, la pregunta, la bienvenida y la conclusión. El cuerpo de la tarjeta es del mismo color que el fondo y sale con doble sombra.
-- **Botones neumórficos** que suben al pasar el ratón y se hunden al pulsar. «Debatir» lleva brillo Aqua y nunca está desactivado: si falta la pregunta, lo avisa.
-- **Modo claro y oscuro** con los mismos tokens (`app/globals.css`). Por defecto sigue al sistema y recuerda la elección.
-- Como mucho cuatro pegatinas Y2K, siempre fuera de la tarjeta salvo el rótulo verde de la ronda. Todos los iconos y pegatinas son propios.
+- **Ocho apps:** Mesa de debate IA, Bienvenida, Modo prueba · 28, Cómo usar tu Ollama, Comprobar Ollama, Expresiones, Historial y Papelera. Solo hay una ventana de cada app y las nuevas se abren en cascada, nunca más grandes que la del debate.
+- **Nuevo debate** está en el menú Inicio (con confirmación), en la conclusión y, discreto, a la derecha de la barra de turnos de la mesa. Este último no pregunta, porque el debate terminado ya está en el Historial; solo pregunta si aún se está generando.
+- **Ventanas** que se mueven arrastrando la barra de título, sin librerías y sin poder perderlas fuera de la pantalla. `_ □ ✕` funcionan y el doble clic en la barra maximiza. Arrastrar nunca es necesario. La activa lleva la barra azul intensa y las demás, apagada.
+- **El debate vive fuera de su ventana** (`components/estado-debate.tsx`): cerrarla o minimizarla no lo borra.
+- **Barra de tareas** con el botón Inicio verde (con nuestro icono), un botón por ventana y la bandeja (modo claro/oscuro, Ollama y hora), y **menú Inicio** accesible con teclado.
+- **Desplegables de personalidad** propios (patrón ARIA *select-only combobox*): color del modelo, descripción de cada personalidad y teclado completo. Fijos durante un debate y en el modo prueba.
+- **Cuerpo de las ventanas neumórfico**; el estilo XP va solo en la barra de título y el marco. Los marcos de avatar pasan de columna a fila según el ancho de la ventana (*container query*).
+- **Fondo:** paisaje propio del Pirineo de día y de noche (`public/fondo/`), que se desplaza muy despacio y se queda quieto con movimiento reducido.
+- **Pantalla estrecha:** una app a pantalla completa cada vez; se cambia desde la barra de tareas, y sin ventanas abiertas los iconos hacen de pantalla de inicio.
+- **Cursores retro animados** (`components/cursor/CursorRetro.tsx` y `styles/cursores.css`): flecha con estela, mano con rayos al hacer clic y reloj de arena mientras se espera a los modelos o se comprueba Ollama (`lib/cargando.ts`). Con movimiento reducido son estáticos, en táctil no se pintan y en los campos de texto queda la «I» del sistema. En el menú Inicio se pueden desactivar el rastro y el cursor clásico.
+- **Iconos de las apps** estilo Windows XP en `public/icons/` (a 96×96, el doble de 48 para pantallas retina), con el mismo componente `IconoApp` en el escritorio (48 px), el menú Inicio (32), la barra de tareas y las barras de título (16). El de Expresiones es un avatar BoopFace amarillo que guiña al pasar el ratón y hace `love` al pulsarlo; sus ojos no siguen al ratón y no reacciona con movimiento reducido.
+- **Tipografía:** [Departure Mono](https://departuremono.com/) en toda la página (`app/fonts/DepartureMono-Regular.otf`, licencia OFL en la misma carpeta): mensajes, datos, barras de título, barra de tareas, menú e iconos. Es nítida a 11 y 22 px. No tiene negrita ni cursiva, así que no se inventan: se destaca con el color y el tamaño.
+- **Pregunta** en una franja fina pegada arriba de los mensajes; si no cabe, se corta con «…» y «Ver» la muestra entera. El input se vacía al pulsar «Debatir» (si el servidor falla, la pregunta vuelve al input para reintentar).
+- **Texto palabra a palabra** con un pequeño desenfoque que se aclara (`components/BlurText.tsx`, propio, con animación CSS: inspirado en Blur Text de React Bits pero sin la librería `motion`).
+- **Post-it** amarillo pálido con la ronda («VS · Ronda 1/2», «Conclusión», «MODO PRUEBA» o «HISTORIAL · fecha») y una pegatina «2000» en el escritorio, siempre detrás de las ventanas.
+- **Bocadillo de la bandeja** al estilo XP, apuntando al indicador de Ollama: sale a los 2 s si Ollama no está comprobado y cada vez que una comprobación falla; un clic abre «Comprobar Ollama».
 
 | Archivo | Para qué sirve |
 |---|---|
+| **Servidor** | |
 | `app/api/debate/route.ts` | Valida la petición y devuelve el JSON o el error |
 | `lib/server/debate.ts` | Coordina los turnos, los tiempos máximos y el registro |
 | `lib/server/openai.ts`, `mistral.ts` y `ollama.ts` | Llamada a cada servicio y sus errores |
-| `app/api/moderacion/route.ts` | Valida la síntesis de DeepSeek generada en el navegador |
 | `lib/server/personalities.ts` | Instrucciones de cada perfil, con sus gestos habituales |
-| `lib/expresiones.ts` | Catálogo de las 28 expresiones y validación; lo usan el servidor y el navegador |
-| `lib/debate-ejemplo.ts` | Debate de ejemplo del modo prueba |
-| `lib/moderator.ts` y `lib/ollama.ts` | Síntesis y conexión con Ollama; las usan el servidor y el navegador |
-| `lib/browser-moderator.ts` | Comprobación de Ollama y síntesis desde el navegador |
-| `components/chat.tsx` | Ventana del debate: turnos, navegación y reproducción de expresiones |
+| `lib/server/errors.ts` | Errores del debate con su fase y su código HTTP |
+| `app/api/moderacion/route.ts` | Valida la síntesis de DeepSeek generada en el navegador |
+| **Compartido (servidor y navegador)** | |
+| `lib/debate.ts` y `lib/chat.ts` | Tipos del debate (turnos, conclusión, respuesta de la API), rondas y límites |
+| `lib/profiles.ts` | Las cuatro personalidades y sus descripciones |
+| `lib/expresiones.ts` | Catálogo de las 28 expresiones y validación |
+| `lib/moderator.ts` y `lib/ollama.ts` | Síntesis y conexión con Ollama |
+| **Navegador: debate** | |
+| `components/estado-debate.tsx` | Estado del debate real y su reproducción, fuera de su ventana; guarda en el Historial y abre los debates guardados |
+| `hooks/useReproduccionDebate.ts` | Turnos uno a uno («escribiendo…», avance automático, Siguiente, Anterior, Repetir) y modo lectura |
+| `components/chat.tsx` | Ventana del debate (y del modo prueba): turnos, navegación y reproducción de expresiones |
+| `components/debate/` | Texto de cada turno, «está escribiendo…» y franja de la pregunta |
+| `components/BlurText.tsx` | Texto que aparece palabra a palabra |
 | `components/avatar.tsx` | Avatar BoopFace de cada modelo |
-| `components/escritorio.tsx` | Barra de menús, Dock, iconos de escritorio, pegatinas y leyenda de expresiones |
-| `components/ventana.tsx` e `iconos.tsx` | Ventanas estilo XP e iconos pixelados |
-| `components/contexto-escritorio.tsx` | Lo que comparten el escritorio y la tarjeta (Ollama, ventanas, nuevo debate) |
-| `components/ollama-help.tsx` | Barra de estado, pasos y botón para comprobar Ollama |
+| `components/selector-personalidad.tsx` | Desplegables de personalidad |
+| `lib/debate-ejemplo.ts` | Debate de ejemplo del modo prueba |
+| `lib/browser-moderator.ts` | Comprobación de Ollama y síntesis desde el navegador |
+| `components/ollama-help.tsx` | Estado de Ollama, pasos y línea de estado |
+| **Navegador: Historial** | |
+| `lib/historial.ts` y `hooks/useHistorial.ts` | Historial y Papelera en `localStorage`: guardar, eliminar, restaurar, vaciar y abrir en la mesa |
+| `components/historial/` | Ventanas Historial y Papelera, su tabla y la confirmación XP |
+| **Navegador: escritorio** | |
+| `components/escritorio.tsx` | Escritorio: barra de tareas, menú Inicio, iconos, pegatina y diálogo «Nuevo debate» |
+| `lib/ventanas.ts` | Apps y estado de las ventanas: abrir, cerrar, enfocar, minimizar, maximizar y mover |
+| `components/ventana.tsx` | Ventana movible estilo XP, avisos y diálogos |
+| `components/contexto-escritorio.tsx` | Lo que comparten las ventanas y la barra de tareas |
+| `components/apps.tsx` | Bienvenida, Cómo usar tu Ollama, Comprobar Ollama y Expresiones |
+| `components/escritorio/BocadilloBandeja.tsx` | Bocadillo de aviso de Ollama en la bandeja |
+| `lib/iconos.ts` y `components/iconos/` | Icono de cada app, el avatar-icono de Expresiones y los iconos pixelados del tema |
+| `components/fondo/Fondo.tsx` | Paisaje del Pirineo de día y de noche |
+| `components/cursor/`, `styles/cursores.css`, `hooks/usePreferenciasCursor.ts` y `lib/cargando.ts` | Cursores retro, sus opciones del menú Inicio y el reloj de arena |
+| `components/theme-provider.tsx` | Modo claro y oscuro |
+| `types/boopface.d.ts` | Tipos de la etiqueta `<boop-face>` |
+| **Recursos** | |
+| `app/fonts/` | Departure Mono y su licencia |
+| `public/icons/`, `public/cursores/` y `public/fondo/` | Iconos, cursores y paisajes |
+| **Scripts** | |
 | `scripts/ollama.mjs` | Arranca Ollama con permiso para la web |
 | `scripts/probar.mjs` | Pruebas de la API |
 
@@ -240,6 +286,7 @@ En macOS o Linux, usa `curl` en lugar de `curl.exe`. Debe responder `204` e incl
 
 ## Limitaciones
 
+- **Historial:** se guarda solo en el navegador de cada persona. No se comparte entre equipos ni navegadores y se borra si se borran los datos del sitio.
 - **Quién puede usarla:** cualquiera puede ver el debate. Para obtener la síntesis, cada persona necesita Ollama, el modelo y el permiso para la web en su equipo. En un móvil, `localhost` es el propio móvil, no el ordenador.
 - **Navegadores:** se recomienda Chrome o Edge. Chrome puede [pedir permiso](https://developer.chrome.com/blog/local-network-access) para acceder al equipo. Firefox no se ha probado, y Safari suele bloquear las llamadas desde una web HTTPS a `http://localhost`.
 - **Qué se ve en el navegador:** el debate, la dirección de Ollama, el modelo y las instrucciones de la moderadora. Las claves de OpenAI y Mistral y las instrucciones de los perfiles se quedan en el servidor.

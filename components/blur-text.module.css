@@ -1,0 +1,27 @@
+.texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Cada palabra entra desde abajo, desenfocada y transparente */
+.palabra {
+  display: inline-block;
+  max-width: 100%;
+  animation-name: aparecer;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}

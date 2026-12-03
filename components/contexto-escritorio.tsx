@@ -2,32 +2,47 @@
 
 import * as React from "react"
 
+import type { EstadoEscritorio, IdApp } from "@/lib/ventanas"
+
 export type EstadoOllama =
-  "sin-comprobar" | "comprobando" | "conectado" | "error"
+  "sin-comprobar" | "comprobando" | "conectado" | "sin-modelo" | "error"
 
 export const TEXTO_OLLAMA: Record<EstadoOllama, string> = {
   "sin-comprobar": "Ollama sin comprobar",
   comprobando: "Comprobando Ollama…",
   conectado: "Ollama conectado",
+  "sin-modelo": "Falta el modelo en Ollama",
   error: "Ollama no responde",
 }
 
-// Lo que comparten la barra de menús, el Dock, los iconos del escritorio y la
-// tarjeta de chat.
+// Lo que comparten las ventanas, la barra de tareas, el menú Inicio y los
+// iconos del escritorio.
 export type Escritorio = {
-  prueba: boolean
+  estado: EstadoEscritorio
+  activa: IdApp | null
+  // Pantalla estrecha: una app a pantalla completa cada vez.
+  movil: boolean
+  abrir: (id: IdApp) => void
+  cerrar: (id: IdApp) => void
+  enfocar: (id: IdApp) => void
+  minimizar: (id: IdApp) => void
+  alternarMaximizar: (id: IdApp) => void
+  mover: (id: IdApp, x: number, y: number) => void
+  // Aviso "¿Empezar un debate nuevo?" del menú Inicio.
+  pedirNuevoDebate: () => void
+  // Opciones del menú Inicio para los cursores retro.
+  cursor: {
+    clasico: boolean
+    alternarClasico: () => void
+    rastro: boolean
+    alternarRastro: () => void
+  }
   ollama: {
     estado: EstadoOllama
     mensaje: string | null
     comprobar: () => void
   }
-  abrirAyuda: () => void
-  abrirLeyenda: () => void
-  // Borra el debate actual (o sale del modo prueba).
-  nuevoDebate: () => void
 }
-
-export const EVENTO_NUEVO_DEBATE = "mesa:nuevo-debate"
 
 export const ContextoEscritorio = React.createContext<Escritorio | null>(null)
 
@@ -46,4 +61,28 @@ export function useMontado() {
     () => true,
     () => false
   )
+}
+
+function suscribirConsulta(consulta: string) {
+  return (avisar: () => void) => {
+    const lista = window.matchMedia(consulta)
+    lista.addEventListener("change", avisar)
+    return () => lista.removeEventListener("change", avisar)
+  }
+}
+
+// Una media query que se actualiza sola. En el servidor vale false.
+export function useConsulta(consulta: string) {
+  const suscribir = React.useMemo(() => suscribirConsulta(consulta), [consulta])
+  return React.useSyncExternalStore(
+    suscribir,
+    () => window.matchMedia(consulta).matches,
+    () => false
+  )
+}
+
+export const CONSULTA_MOVIL = "(max-width: 767px)"
+
+export function useMovimientoReducido() {
+  return useConsulta("(prefers-reduced-motion: reduce)")
 }

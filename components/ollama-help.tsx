@@ -7,8 +7,12 @@ import {
   useEscritorio,
   type EstadoOllama,
 } from "@/components/contexto-escritorio"
-import { VentanaDialogo } from "@/components/ventana"
-import { checkOllama, OLLAMA_MODEL } from "@/lib/browser-moderator"
+import {
+  checkOllama,
+  ModeloNoEncontrado,
+  OLLAMA_MODEL,
+} from "@/lib/browser-moderator"
+import { conReloj } from "@/lib/cargando"
 import { cn } from "@/lib/utils"
 
 const subscribe = () => () => {}
@@ -22,22 +26,26 @@ function useOrigin() {
   )
 }
 
-// Estado de la conexión con el Ollama de este equipo. Lo comparten la barra de
-// menús y la barra de estado de la tarjeta.
+// Estado de la conexión con el Ollama de este equipo. Lo comparten la bandeja
+// de la barra de tareas, la ventana "Comprobar Ollama" y la línea de estado de
+// la mesa de debate.
 export function useOllama() {
   const [estado, setEstado] = React.useState<EstadoOllama>("sin-comprobar")
   const [mensaje, setMensaje] = React.useState<string | null>(null)
+  // Comprobaciones fallidas: cada una vuelve a sacar el bocadillo de la bandeja.
+  const [fallos, setFallos] = React.useState(0)
 
   const comprobar = React.useCallback(async () => {
     setEstado("comprobando")
     setMensaje("Si el navegador pide permiso, acéptalo.")
 
     try {
-      await checkOllama()
+      await conReloj(checkOllama())
       setEstado("conectado")
       setMensaje(`Todo listo: tu Ollama responde y tiene ${OLLAMA_MODEL}.`)
     } catch (error) {
-      setEstado("error")
+      setEstado(error instanceof ModeloNoEncontrado ? "sin-modelo" : "error")
+      setFallos((n) => n + 1)
       setMensaje(
         error instanceof Error
           ? error.message
@@ -46,18 +54,20 @@ export function useOllama() {
     }
   }, [])
 
-  return { estado, mensaje, comprobar }
+  return { estado, mensaje, fallos, comprobar }
 }
 
 function Command({ children }: { children: string }) {
   return (
-    <pre className="my-2 overflow-x-auto rounded-xl px-4 py-3 font-mono text-xs shadow-hundido">
+    <pre className="my-2 overflow-x-auto rounded-xl px-4 py-3 font-mono text-[11px] shadow-hundido">
       <code>{children}</code>
     </pre>
   )
 }
 
-function Steps({ origin }: { origin: string }) {
+// Los pasos para que cualquier persona use su propio Ollama.
+export function PasosOllama() {
+  const origin = useOrigin()
   return (
     <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
       <li>
@@ -99,51 +109,10 @@ function Steps({ origin }: { origin: string }) {
       </li>
       <li>
         Abre esta web con Chrome o Edge en ese mismo equipo y pulsa «Comprobar
-        mi Ollama». Si el navegador pide acceso a la red local o a este
-        dispositivo, acéptalo.
+        ahora» en la ventana «Comprobar Ollama». Si el navegador pide acceso a
+        la red local o a este dispositivo, acéptalo.
       </li>
     </ol>
-  )
-}
-
-// Ventana con los pasos para que cualquier persona use su propio Ollama. Se
-// abre desde la barra de estado, el menú Ayuda, el Dock y "Mi equipo".
-export function DialogoOllama({ ref }: { ref: React.Ref<HTMLDialogElement> }) {
-  const origin = useOrigin()
-  const { ollama } = useEscritorio()
-  return (
-    <VentanaDialogo ref={ref} id="ayuda-ollama" titulo="Cómo usar tu Ollama">
-      <div className="max-h-[60dvh] overflow-y-auto px-5 py-4">
-        <p className="mb-3 text-sm">
-          DeepSeek modera con el Ollama de tu propio equipo. Sigue estos pasos
-          una vez:
-        </p>
-        <Steps origin={origin} />
-      </div>
-      <div className="flex flex-wrap items-center justify-end gap-3 px-5 pt-2 pb-4">
-        <p
-          role="status"
-          className={cn(
-            "mr-auto font-mono text-xs",
-            ollama.estado === "conectado" && "font-semibold text-openai",
-            ollama.estado === "error" && "font-semibold text-mistral"
-          )}
-        >
-          {TEXTO_OLLAMA[ollama.estado]}
-        </p>
-        <button
-          type="button"
-          className="boton"
-          disabled={ollama.estado === "comprobando"}
-          onClick={ollama.comprobar}
-        >
-          Comprobar mi Ollama
-        </button>
-        <form method="dialog">
-          <button className="boton boton-principal">Cerrar</button>
-        </form>
-      </div>
-    </VentanaDialogo>
   )
 }
 
@@ -162,15 +131,16 @@ export function PuntoOllama({ estado }: { estado: EstadoOllama }) {
   )
 }
 
-// Barra de estado de la tarjeta, abajo, como en MSN.
+// Línea de estado de la mesa de debate, abajo, como en MSN. Los enlaces abren
+// sus ventanas.
 export function BarraEstado() {
-  const { ollama, abrirAyuda } = useEscritorio()
-  const { estado, mensaje } = ollama
+  const { ollama, abrir } = useEscritorio()
+  const { estado } = ollama
 
   return (
     <section
       aria-label="Estado de Ollama"
-      className="border-t border-linea px-3 py-1.5 font-mono text-xs text-texto-suave md:px-4"
+      className="border-t border-linea px-3 py-1.5 font-mono text-[11px] text-texto-suave @min-[760px]:px-4"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
         <p role="status" className="flex items-center gap-1.5">
@@ -183,33 +153,24 @@ export function BarraEstado() {
           >
             {TEXTO_OLLAMA[estado]}
           </span>
-          <span className="hidden sm:inline">· DeepSeek {OLLAMA_MODEL}</span>
+          <span className="@max-[480px]:hidden">· {OLLAMA_MODEL}</span>
         </p>
         <span className="flex-1" />
-        <button type="button" onClick={abrirAyuda} className="enlace">
+        <button
+          type="button"
+          onClick={() => abrir("manual")}
+          className="enlace"
+        >
           Cómo usar tu Ollama
         </button>
         <button
           type="button"
-          disabled={estado === "comprobando"}
-          onClick={ollama.comprobar}
-          className="enlace disabled:opacity-60"
+          onClick={() => abrir("comprobar")}
+          className="enlace"
         >
           Comprobar mi Ollama
         </button>
       </div>
-
-      {mensaje && (
-        <p
-          role={estado === "error" ? "alert" : undefined}
-          className={cn(
-            "pb-1 font-sans text-sm",
-            estado === "error" ? "text-mistral" : "text-texto"
-          )}
-        >
-          {mensaje}
-        </p>
-      )}
     </section>
   )
 }

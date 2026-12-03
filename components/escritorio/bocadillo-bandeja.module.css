@@ -1,0 +1,126 @@
+/* Globo de aviso estilo Windows XP: amarillo pálido, borde negro fino y pico
+   hacia el indicador de Ollama de la bandeja. Igual en claro y en oscuro. */
+.bocadillo {
+  position: absolute;
+  right: 14px;
+  /* Justo encima de la barra de tareas */
+  bottom: calc(var(--alto-tareas) + 12px);
+  z-index: 60; /* por encima de las ventanas, por debajo del menú Inicio y del cursor */
+  width: min(320px, calc(100vw - 28px));
+  padding: 8px 10px 10px;
+  background: #ffffe1;
+  color: #1e1b16; /* 17:1 */
+  border: 1px solid #1e1b16;
+  border-radius: 9px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
+  font-family: var(--fuente-sistema);
+  animation: aparecer 0.2s ease-out;
+}
+
+/* Pico: su vértice (abajo a la derecha) apunta al punto de Ollama.
+   BocadilloBandeja calcula --pico-derecha midiendo la bandeja. */
+.bocadillo::after {
+  content: "";
+  position: absolute;
+  right: var(--pico-derecha, 74px);
+  bottom: -11px;
+  width: 16px;
+  height: 11px;
+  background: #ffffe1;
+  /* El borde del pico: un triángulo negro un pelín mayor por debajo */
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.bocadillo::before {
+  content: "";
+  position: absolute;
+  right: calc(var(--pico-derecha, 74px) - 1px);
+  bottom: -13px;
+  width: 18px;
+  height: 13px;
+  background: #1e1b16;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.bocadillo[data-pico="no"]::after,
+.bocadillo[data-pico="no"]::before {
+  display: none;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #e8b10e;
+  color: #1e1b16;
+  font: 700 12px var(--fuente-xp);
+}
+
+.titulo {
+  flex: 1;
+  font: 700 13px var(--fuente-xp);
+}
+
+.cerrar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1px solid #8a8370;
+  border-radius: 3px;
+  background: transparent;
+  color: #1e1b16;
+  font-size: 10px;
+  line-height: 1;
+}
+.cerrar:hover {
+  background: #f3efc8;
+}
+
+.cuerpo {
+  display: block;
+  width: 100%;
+  padding: 0 0 0 26px;
+  border: 0;
+  background: transparent;
+  color: #1e1b16;
+  text-align: left;
+  font-family: var(--fuente-sistema);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cuerpo:hover {
+  text-decoration: underline;
+}
+
+.bocadillo :focus-visible {
+  outline: 2px solid #1e1b16;
+  outline-offset: 2px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bocadillo {
+    animation: none;
+  }
+}

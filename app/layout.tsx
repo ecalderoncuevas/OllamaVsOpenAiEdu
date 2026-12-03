@@ -1,26 +1,21 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Mono, Inter, VT323 } from "next/font/google"
+import localFont from "next/font/local"
 
 import "./globals.css"
-import { Escritorio } from "@/components/escritorio"
+import "@/styles/cursores.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
 
-// Mensajes, botones y pregunta.
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
-
-// Solo títulos cortos de ventana: nunca el texto de los mensajes.
-const vt323 = VT323({
-  subsets: ["latin"],
-  weight: "400",
-  variable: "--font-vt323",
-})
-
-// Horas, contador de turno y barra de estado.
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "600"],
-  variable: "--font-plex",
+// Departure Mono en toda la página: pixel mono de finales de los 90 y
+// principios de los 2000. Nítida a 11 y 22 px (su rejilla es de 11 px).
+// Licencia OFL (app/fonts/DepartureMono-OFL.txt).
+const departure = localFont({
+  src: "./fonts/DepartureMono-Regular.otf",
+  variable: "--fuente-departure",
+  display: "swap",
+  fallback: ["ui-monospace", "monospace"],
+  // Sin ajuste a Arial: su respaldo es una monoespaciada.
+  adjustFontFallback: false,
 })
 
 export const metadata: Metadata = {
@@ -38,12 +33,7 @@ export default function RootLayout({
     <html
       lang="es"
       suppressHydrationWarning
-      className={cn(
-        "antialiased",
-        inter.variable,
-        vt323.variable,
-        plexMono.variable
-      )}
+      className={cn("antialiased", departure.variable)}
     >
       <body>
         {/* Modo del sistema por defecto; la elección se guarda. next-themes
@@ -53,7 +43,7 @@ export default function RootLayout({
           value={{ light: "claro", dark: "oscuro" }}
           storageKey="tema"
         >
-          <Escritorio>{children}</Escritorio>
+          {children}
         </ThemeProvider>
       </body>
     </html>

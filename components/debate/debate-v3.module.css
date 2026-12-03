@@ -1,0 +1,172 @@
+/* ---------- Franja de la pregunta ---------- */
+/* Ocupa todo el ancho de la zona de mensajes (anula su relleno, 12 px en una
+   ventana estrecha y 16 px en una ancha). */
+.franja {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  margin: -12px -12px 0;
+  padding: 6px 12px;
+  background: var(--base);
+  border-bottom: 1px solid var(--sombra-oscura);
+  border-radius: 12px 12px 0 0;
+}
+
+/* En una ventana ancha la zona de mensajes tiene su propio scroll: la franja
+   se queda pegada arriba. En una estrecha, arriba ya van fijos los avatares. */
+@container (min-width: 760px) {
+  .franja {
+    position: sticky;
+    top: -16px;
+    margin: -16px -16px 0;
+    padding-inline: 16px;
+  }
+}
+
+.franjaEtiqueta {
+  flex: none;
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.franjaTexto {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--fuente-sistema);
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.franjaAbierta {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.franjaBoton {
+  flex: none;
+  align-self: center;
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--base);
+  color: var(--texto);
+  box-shadow: var(--relieve-sm);
+}
+
+/* ---------- "Está escribiendo…" ---------- */
+.escribiendo {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  align-self: flex-start;
+  gap: 4px;
+  margin: 2px 0 6px;
+  /* Que no quede debajo de la navegación fija de una ventana estrecha */
+  scroll-margin-bottom: 112px;
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+@container (min-width: 760px) {
+  .escribiendo {
+    scroll-margin-bottom: 16px;
+  }
+}
+
+.escribiendoNombre {
+  /* Departure Mono no tiene negrita: el nombre se distingue por su color */
+  font-weight: 400;
+}
+
+.openai .escribiendoNombre {
+  color: var(--openai);
+}
+.mistral {
+  align-self: flex-end;
+}
+.mistral .escribiendoNombre {
+  color: var(--mistral);
+}
+.deepseek {
+  align-self: center;
+}
+.deepseek .escribiendoNombre {
+  color: var(--deepseek);
+}
+
+.puntos {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+
+.puntos i {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  animation: punto 1.2s steps(1, end) infinite;
+}
+
+.puntos i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.puntos i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes punto {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Texto de un turno ---------- */
+.texto {
+  font-family: var(--fuente-sistema);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--texto);
+}
+
+.parrafo {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.soloLector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puntos i {
+    animation: none;
+    opacity: 1;
+  }
+}
